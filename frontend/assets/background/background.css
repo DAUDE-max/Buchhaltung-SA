@@ -1,0 +1,127 @@
+
+:root {
+    --sky-h: 100vh;
+    /* Breite einer Wolken-Kachel: Kachel ist 16:9 und so hoch wie das Fenster */
+    --sky-tile: calc(var(--sky-h) * 16 / 9);
+}
+@supports (height: 100lvh) {
+    :root { --sky-h: 100lvh; }
+}
+
+/* ---------- Labor-Hintergrund (dunkel) ---------- */
+.sky {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--sky-h);
+    z-index: -1;
+    overflow: hidden;
+    background-color: #0a0d12;
+    background-image:
+        /* weiches Deckenlicht oben */
+        radial-gradient(ellipse 70% 55% at 50% -10%, rgba(110, 160, 210, .16), transparent 70%),
+        /* kühler Schimmer unten rechts */
+        radial-gradient(ellipse 50% 40% at 95% 105%, rgba(70, 190, 200, .08), transparent 70%),
+        /* Vignette */
+        radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, .55) 100%),
+        /* Grundton: Graphit */
+        linear-gradient(180deg, #121821 0%, #0c1016 60%, #090b0f 100%);
+}
+
+/* Messraster: feines Raster + gröberes Raster, zu den Rändern ausgeblendet */
+.sky::before,
+.sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.sky::before {
+    background:
+        linear-gradient(rgba(150, 180, 210, .045) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, rgba(150, 180, 210, .045) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(rgba(150, 180, 210, .09) 1px, transparent 1px) 0 0 / 120px 120px,
+        linear-gradient(90deg, rgba(150, 180, 210, .09) 1px, transparent 1px) 0 0 / 120px 120px,
+        /* Punkte an den Kreuzungen des groben Rasters */
+        radial-gradient(circle, rgba(170, 205, 235, .35) 1.4px, transparent 2px) -60px -60px / 120px 120px;
+    -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 35%, transparent 100%);
+            mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 35%, transparent 100%);
+}
+
+/* langsamer Scan-Lichtstreifen (sehr dezent; zum Abschalten diesen Block löschen) */
+.sky::after {
+    top: -30%;
+    bottom: auto;
+    height: 30%;
+    background: linear-gradient(180deg, transparent, rgba(140, 190, 230, .1) 50%, transparent);
+    animation: sky-scan 14s ease-in-out infinite;
+}
+
+@keyframes sky-scan {
+    from { transform: translateY(0); }
+    to   { transform: translateY(calc(var(--sky-h) * 1.35)); }
+}
+
+/* ---------- Wolken ---------- */
+.sky__clouds {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    height: 100%;
+    width: calc(100% + var(--sky-tile));
+    background-repeat: repeat-x;
+    background-size: auto 100%;
+    will-change: transform;
+    animation: sky-drift linear infinite;
+}
+
+.sky__clouds--far {
+    background-image: url("clouds-far.svg");
+    background-position: calc(var(--sky-tile) * -0.37) 0;   /* versetzt zur vorderen Ebene */
+    animation-duration: 200s;
+    filter: blur(0.6px);
+}
+
+.sky__clouds--near {
+    background-image: url("clouds-near.svg");
+    animation-duration: 90s;
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .55));
+}
+
+@keyframes sky-drift {
+    from { transform: translateX(0); }
+    to   { transform: translateX(calc(-1 * var(--sky-tile))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sky__clouds, .sky::after { animation: none; }
+}
+
+.chrome-glass {
+    position: relative;
+    border-radius: 20px;
+    background: #0e131b8c;
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+            backdrop-filter: blur(16px) saturate(1.2);
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, .5),
+        inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* Chrom-Rand: Verlauf nur im Rahmen, das Innere bleibt Glas */
+.chrome-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, #cfd8e2 0%, #4b5664 28%, #aab6c4 50%, #3a4450 72%, #8f9cab 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
