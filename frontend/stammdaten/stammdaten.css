@@ -11,7 +11,6 @@
     display: flex;
     gap: 4px;
     min-width: 0;
-    overflow-x: auto; /* schmale Bildschirme: Reiter scrollen statt die Seite zu verbreitern */
 }
 
 .reiter a:hover {
@@ -167,6 +166,19 @@ dialog .fehler {
 @media (max-width: 600px) {
     .leiste {
         flex-wrap: wrap;
+    }
+
+    /* Handy: Reiter scrollen seitlich statt die Seite zu verbreitern.
+       overflow-x macht das Element auch senkrecht zum Scroll-Bereich – darum y ausdrücklich hidden,
+       und ohne den −1px-Rand der Links (der ragte heraus und erzeugte einen Mini-Scrollbalken) */
+    .reiter {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+
+    .reiter a {
+        margin-bottom: 0;
     }
 
     dialog .felder {
