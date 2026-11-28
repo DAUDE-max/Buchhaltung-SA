@@ -1,0 +1,72 @@
+.zeitraum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+/* Feste Breite: Sonst ändert sich die Auswahl mit ihrem Text und alles daneben springt */
+.zeitraum label {
+    width: 200px;
+}
+
+.leise {
+    color: var(--leise);
+}
+
+/* Die Auswertung ist nicht anklickbar */
+.ust tbody tr {
+    cursor: default;
+}
+
+.ust tbody tr:hover {
+    background: none;
+}
+
+.ust .storno td {
+    color: var(--leise);
+}
+
+.ust tfoot th,
+.ust tfoot td {
+    padding: 14px 12px;
+    border-top: 2px solid var(--linie);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.ust .zahllast {
+    font-size: 1.4rem;
+    color: var(--akzent);
+}
+
+.hinweis {
+    margin-top: 16px;
+    font-size: .9rem;
+}
+
+/* Kartenansicht: auch die Summenzeile als Raster, sonst hält sie die Tabelle breit */
+@media (max-width: 820px) {
+    .ust tfoot tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        align-items: baseline;
+    }
+
+    .ust tfoot th {
+        grid-column: 1 / -1;
+        border-top: 2px solid var(--linie);
+    }
+
+    .ust tfoot td {
+        padding: 4px 12px;
+        border: 0;
+    }
+
+    .ust tfoot td:empty {
+        display: none;
+    }
+}

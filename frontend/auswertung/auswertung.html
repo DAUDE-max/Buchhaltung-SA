@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auswertung · Buchhaltung</title>
+    <link rel="icon" href="/assets/icons/buchhaltung.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/base.css">
+    <link rel="stylesheet" href="/assets/background/background.css">
+    <link rel="stylesheet" href="/auswertung/auswertung.css">
+    <script type="module" src="/auswertung/auswertung.js"></script>
+</head>
+
+<body>
+    <div class="sky">
+        <div class="sky__clouds sky__clouds--far"></div>
+        <div class="sky__clouds sky__clouds--near"></div>
+    </div>
+    <header>
+        <div class="chrome-glass">
+            <a href="https://hub.daude.at"><img src="/assets/icons/home.svg" alt="Zum Hub"></a>
+            <h1>Buchhaltung</h1>
+            <img src="/assets/wappen.svg" id="wappen" alt="">
+        </div>
+    </header>
+    <nav class="chrome-glass" aria-label="Bereiche">
+        <a href="/">Übersicht</a>
+        <a href="/rechnungen">Rechnungen</a>
+        <a href="/stammdaten">Stammdaten</a>
+        <a href="/auswertung" aria-current="page">Auswertung</a>
+    </nav>
+
+    <main class="chrome-glass">
+        <h2 class="unsichtbar">Umsatzsteuer-Auswertung</h2>
+        <!-- Zeitraum steht in der URL (?zeitraum=2026-Q4), damit Neuladen und Links funktionieren -->
+        <form class="zeitraum" action="/auswertung" method="get">
+            <div class="segmente" role="group" aria-label="Zeitraumart">
+                <button type="button" data-art="monat" aria-pressed="false">Monat</button>
+                <button type="button" data-art="quartal" aria-pressed="true">Quartal</button>
+                <button type="button" data-art="jahr" aria-pressed="false">Jahr</button>
+            </div>
+            <label>Zeitraum
+                <select name="zeitraum" id="zeitraum"></select>
+            </label>
+        </form>
+
+        <table class="tabelle ust">
+            <thead>
+                <tr>
+                    <th>Steuerregel</th>
+                    <th class="zahl">Rechnungen</th>
+                    <th class="zahl">Netto</th>
+                    <th class="zahl">USt</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+                <tr>
+                    <th>Summe Umsatzsteuer</th>
+                    <td></td>
+                    <td class="zahl" id="summe-netto"></td>
+                    <td class="zahl zahllast" id="summe-ust"></td>
+                </tr>
+            </tfoot>
+        </table>
+        <template id="zeile-vorlage">
+            <tr>
+                <!-- ein gemeinsames <span>: in der Kartenansicht (td display: contents) wird sonst jedes span ein eigenes Rasterfeld -->
+                <td data-titel="Steuerregel"><span><span data-feld="bezeichnung"></span> <span class="leise" data-feld="zusatz"></span></span></td>
+                <td data-titel="Rechnungen" class="zahl" data-feld="rechnungen"></td>
+                <td data-titel="Netto" class="zahl" data-feld="netto"></td>
+                <td data-titel="USt" class="zahl" data-feld="ust"></td>
+            </tr>
+        </template>
+        <p class="leer leise" id="leer" hidden>Keine Rechnungen in diesem Zeitraum.</p>
+
+        <p class="leise hinweis" id="grundlage"></p>
+    </main>
+</body>
+
+</html>

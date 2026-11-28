@@ -1,0 +1,136 @@
+.kacheln {
+    display: grid;
+    /* mind. 340px je Kachel: auf 1000px passen zwei nebeneinander, die dritte rückt darunter */
+    /* min(): auf dem Handy darf die Kachel schmaler als 340px werden statt aus dem Panel zu ragen */
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 16px;
+}
+
+.kachel {
+    padding: 20px;
+    border: 1px solid var(--linie);
+    border-radius: 14px;
+    background: var(--flaeche);
+}
+
+.kachel-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.kachel-kopf h2 {
+    margin: 0;
+}
+
+.leise {
+    color: var(--leise);
+}
+
+.entwuerfe {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.entwuerfe a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name betrag" "datum betrag";
+    row-gap: 2px;
+    gap: 12px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--linie);
+    font-weight: 400;
+}
+
+.entwuerfe a:hover {
+    opacity: 1;
+    background: var(--flaeche-hover);
+}
+
+.zahllast {
+    margin: 16px 0 0;
+    font-size: 2.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.frist {
+    margin: 20px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--linie);
+}
+
+.frist dt {
+    color: var(--leise);
+    font-size: .9rem;
+}
+
+.frist dd {
+    margin: 4px 0 0;
+    font-weight: 600;
+}
+
+.offen-summe {
+    margin: 16px 0 0;
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.offene {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+
+.offene li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--linie);
+}
+
+.offene a {
+    flex: 1;
+    min-width: 0; /* darf schrumpfen, sonst schiebt der Name den Knopf aus der Kachel */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name betrag" "datum betrag";
+    row-gap: 2px;
+    gap: 12px;
+    padding: 10px 8px;
+    font-weight: 400;
+}
+
+/* Name oben über die volle Breite, Datum klein darunter, Betrag rechts */
+.offene [data-feld="name"],
+.entwuerfe [data-feld="name"] {
+    grid-area: name;
+    overflow-wrap: anywhere;
+}
+
+.offene [data-feld="datum"],
+.entwuerfe [data-feld="datum"] {
+    grid-area: datum;
+    font-size: .85rem;
+}
+
+.offene [data-feld="betrag"],
+.entwuerfe [data-feld="betrag"] {
+    grid-area: betrag;
+    align-self: center;
+}
+
+.offene a:hover {
+    opacity: 1;
+    background: var(--flaeche-hover);
+}
+
+/* Länger als 14 Tage offen */
+.offene li.ueberfaellig [data-feld="datum"] {
+    color: var(--warnung);
+}

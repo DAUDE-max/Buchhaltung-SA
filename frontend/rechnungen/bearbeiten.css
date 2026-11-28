@@ -1,0 +1,328 @@
+.form-kopf {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+}
+
+.titel-zeile {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+}
+
+.titel-zeile h2 {
+    margin: 0;
+}
+
+.speicherstand {
+    font-size: .9rem;
+    color: var(--leise);
+}
+
+.speicherstand.ok {
+    color: var(--ok);
+}
+
+.kopf-aktionen {
+    display: flex;
+    gap: 8px;
+}
+
+/*
+        Abschnitte mit Trennlinien
+*/
+
+.abschnitt {
+    padding: 20px 0;
+    border-top: 1px solid var(--linie);
+}
+
+.abschnitt h3 {
+    margin: 0 0 14px;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--leise);
+}
+
+/* Zwei Felder pro Zeile, Beschriftung links neben dem Feld */
+.raster {
+    display: grid;
+    grid-template-columns: 110px 1fr 110px 1fr;
+    align-items: center;
+    gap: 14px 16px;
+}
+
+.raster > label,
+.raster-label {
+    display: block;
+    font-size: .95rem;
+    color: var(--leise);
+}
+
+/* Radios bekommen eine ganze Zeile */
+.radios {
+    grid-column: 2 / -1;
+    display: flex;
+    gap: 28px;
+}
+
+label.radio {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    font-size: 1rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+input,
+select {
+    padding: 10px 12px;
+}
+
+/*
+        Positionen
+*/
+
+.positionen-rahmen {
+    /* position: relative hält absolut positionierte Kinder (.unsichtbar) im Scroll-Bereich,
+       sonst verbreitern sie die ganze Seite */
+    position: relative;
+    overflow-x: auto;
+}
+
+.positionen {
+    width: 100%;
+    min-width: 800px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.sp-menge    { width: 90px; }
+.sp-einheit  { width: 92px; }
+.sp-preis    { width: 110px; }
+.sp-steuer   { width: 220px; }
+.sp-entfernen { width: 40px; }
+
+/* Titel bündig über dem Text in den Feldern: Zellabstand 6px + Innenabstand 12px + Rand 1px */
+.positionen th {
+    text-align: left;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--leise);
+    padding: 0 19px 8px;
+}
+
+.positionen select[name="einheit"] {
+    padding-right: 26px;
+    background-position: right 8px center;
+}
+
+.positionen td {
+    padding: 10px 6px;
+    vertical-align: top;
+    border-bottom: 1px dashed var(--linie);
+}
+
+.positionen tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Sieht aus wie die anderen Auswahlfelder (Rahmen, Höhe, Pfeil), zeigt aber nur den Satz */
+.steuer-feld {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 32px 10px 12px;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius);
+    background: rgba(0, 0, 0, .35) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.steuer-feld:hover {
+    border-color: rgba(255, 255, 255, .3);
+}
+
+.steuer-feld:focus-visible {
+    outline: 2px solid var(--akzent);
+    border-color: transparent;
+}
+
+.quelle {
+    display: block;
+    margin: 5px 13px 0;
+    font-size: .8rem;
+    color: var(--leise);
+}
+
+.quelle.manuell {
+    color: var(--warnung);
+}
+
+/* ✕ ist dezent und wird erst beim Überfahren der Zeile deutlich */
+.entfernen {
+    width: 32px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font-size: 1rem;
+    opacity: .3;
+    cursor: pointer;
+}
+
+.positionen tr:hover .entfernen,
+.entfernen:focus-visible {
+    opacity: 1;
+}
+
+.entfernen:hover {
+    background: rgba(255, 122, 122, .15);
+    color: var(--gefahr);
+}
+
+.neue-position {
+    margin-top: 12px;
+}
+
+/*
+        Summen
+*/
+
+.summenfeld {
+    width: min(320px, 100%);
+    margin: 0 0 0 auto;
+}
+
+.summenfeld > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 4px 0;
+}
+
+.summenfeld dt {
+    color: var(--leise);
+}
+
+.summenfeld dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.summenfeld .gesamt {
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--linie);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.summenfeld .gesamt dt {
+    color: #fff;
+}
+
+/*
+        Fehler und Knöpfe
+*/
+
+.fehler {
+    margin: 0 0 20px;
+    padding: 10px 14px 10px 32px;
+    border-left: 3px solid var(--gefahr);
+    background: rgba(255, 122, 122, .08);
+}
+
+.fehler:empty {
+    display: none;
+}
+
+.rechnung-form > .knoepfe {
+    margin-top: 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--linie);
+}
+
+.knoepfe .links {
+    margin-right: auto;
+}
+
+/* Schmal: jede Position wird eine Karte – Leistung, dann Menge/Einheit/Preis, dann Steuer */
+@media (max-width: 760px) {
+    /* Tabelle und Körper als Blöcke, sonst bleibt das feste Spaltenraster erhalten */
+    .positionen,
+    .positionen tbody {
+        display: block;
+        min-width: 0;
+    }
+
+    .positionen thead,
+    .positionen colgroup {
+        display: none;
+    }
+
+    .positionen tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 8px;
+        padding: 12px 0;
+        border-bottom: 1px dashed var(--linie);
+    }
+
+    .positionen td {
+        display: block;
+        width: auto !important;
+        padding: 0;
+        border: 0;
+    }
+
+    .positionen td:nth-child(1) {
+        grid-column: 1 / 4;
+    }
+
+    .positionen td:nth-child(5) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    .positionen td:nth-child(6) {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    .positionen input.zahl {
+        width: 100%;
+    }
+
+    .quelle {
+        margin-left: 0;
+    }
+
+    .entfernen {
+        opacity: .7;
+    }
+}
+
+@media (max-width: 700px) {
+    .raster {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .raster > label,
+    .raster-label {
+        margin-top: 8px;
+    }
+
+    .radios {
+        grid-column: auto;
+    }
+}

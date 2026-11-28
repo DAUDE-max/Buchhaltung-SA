@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rechnung bearbeiten · Buchhaltung</title>
+    <link rel="icon" href="/assets/icons/buchhaltung.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/base.css">
+    <link rel="stylesheet" href="/assets/background/background.css">
+    <link rel="stylesheet" href="/rechnungen/bearbeiten.css">
+    <script type="module" src="/rechnungen/bearbeiten.js"></script>
+</head>
+
+<body>
+    <div class="sky">
+        <div class="sky__clouds sky__clouds--far"></div>
+        <div class="sky__clouds sky__clouds--near"></div>
+    </div>
+    <header>
+        <div class="chrome-glass">
+            <a href="https://hub.daude.at"><img src="/assets/icons/home.svg" alt="Zum Hub"></a>
+            <h1>Buchhaltung</h1>
+            <img src="/assets/wappen.svg" id="wappen" alt="">
+        </div>
+    </header>
+    <nav class="chrome-glass" aria-label="Bereiche">
+        <a href="/">Übersicht</a>
+        <a href="/rechnungen" aria-current="page">Rechnungen</a>
+        <a href="/stammdaten">Stammdaten</a>
+        <a href="/auswertung">Auswertung</a>
+    </nav>
+
+    <main class="chrome-glass">
+        <form class="rechnung-form" id="formular" novalidate>
+            <div class="form-kopf">
+                <div class="titel-zeile">
+                    <h2 id="titel">Neue Rechnung</h2>
+                    <!-- bewusst keine Live-Region: sonst liest der Screenreader bei jedem Tastendruck „Ungespeicherte Änderungen“ vor -->
+                    <span class="speicherstand" id="speicherstand"></span>
+                </div>
+                <div class="kopf-aktionen">
+                    <button type="button" class="knopf" id="drucken">Drucken</button>
+                    <button type="button" class="knopf primaer" id="senden">Senden</button>
+                </div>
+            </div>
+
+            <section class="abschnitt">
+                <h3>Empfänger</h3>
+                <div class="raster">
+                    <label for="patient">Patient</label>
+                    <select id="patient" required></select>
+
+                    <label for="empfaenger">Rechnung an</label>
+                    <select id="empfaenger"></select>
+
+                    <span class="raster-label" id="art-label">Art</span>
+                    <div class="radios" role="radiogroup" aria-labelledby="art-label">
+                        <label class="radio"><input type="radio" name="typ" value="erechnung" checked> E-Rechnung</label>
+                        <label class="radio"><input type="radio" name="typ" value="privat"> Privat (PDF)</label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="abschnitt">
+                <h3>Zeitraum</h3>
+                <div class="raster">
+                    <label for="von">Leistung vom</label>
+                    <input id="von" type="date" required>
+
+                    <label for="bis">bis</label>
+                    <input id="bis" type="date" required>
+                </div>
+            </section>
+
+            <section class="abschnitt">
+                <h3>Positionen</h3>
+                <div class="positionen-rahmen">
+                    <table class="positionen">
+                        <colgroup>
+                            <col class="sp-leistung">
+                            <col class="sp-menge">
+                            <col class="sp-einheit">
+                            <col class="sp-preis">
+                            <col class="sp-steuer">
+                            <col class="sp-entfernen">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Leistung</th>
+                                <th class="zahl">Menge</th>
+                                <th>Einheit</th>
+                                <th class="zahl">Preis (€)</th>
+                                <th>Steuer</th>
+                                <th><span class="unsichtbar">Entfernen</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="positionen"></tbody>
+                    </table>
+                </div>
+                <button type="button" class="knopf neue-position" id="neue-position">+ Position</button>
+                <template id="position-vorlage">
+                    <tr>
+                        <td><input type="text" name="text" list="leistungen" placeholder="Leistung" aria-label="Leistung"></td>
+                        <td><input type="text" name="menge" class="zahl" inputmode="decimal" autocomplete="off" placeholder="Menge" aria-label="Menge"></td>
+                        <td>
+                            <select name="einheit" aria-label="Einheit">
+                                <option>h</option>
+                                <option>Stk</option>
+                                <option>km</option>
+                            </select>
+                        </td>
+                        <td><input type="text" name="preis" class="zahl" inputmode="decimal" autocomplete="off" placeholder="Preis €" aria-label="Einzelpreis in Euro"></td>
+                        <td>
+                            <!-- Feld zeigt nur den Satz (passt immer), Regel und Herkunft stehen darunter.
+                                 Klick öffnet die echte Auswahl mit den vollen Namen. -->
+                            <button type="button" class="steuer-feld" aria-label="Steuer ändern"></button>
+                            <select name="regel" aria-label="Steuer" hidden></select>
+                            <small class="quelle"></small>
+                        </td>
+                        <td><button type="button" class="entfernen" aria-label="Position entfernen">✕</button></td>
+                    </tr>
+                </template>
+                <datalist id="leistungen"></datalist>
+            </section>
+
+            <section class="abschnitt summen-abschnitt">
+                <dl class="summenfeld" id="summen"></dl>
+            </section>
+
+            <ul class="fehler" id="fehler" role="alert"></ul>
+
+            <div class="knoepfe">
+                <button type="button" class="knopf gefahr links" id="loeschen" hidden>Entwurf löschen</button>
+                <!-- Gespeichert wird automatisch, deshalb kein Speichern-Knopf -->
+                <a class="knopf" id="schliessen" href="/rechnungen">Schließen</a>
+            </div>
+        </form>
+    </main>
+
+    <!-- Bestätigen: Knopf erst aktiv, wenn die Nummer exakt eingetippt ist (assets/js/bestaetigen.js) -->
+    <dialog id="bestaetigen" aria-labelledby="bestaetigen-titel">
+        <form method="dialog">
+            <h2 id="bestaetigen-titel" data-feld="titel"></h2>
+            <dl class="zusammenfassung"></dl>
+            <p class="warnung" data-feld="warnung"></p>
+            <label>
+                <span>Zum Bestätigen <strong class="nummer" data-feld="nummer"></strong> eintippen:</span>
+                <input type="text" name="bestaetigung" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="knoepfe">
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer" data-rolle="ok" disabled></button>
+            </div>
+        </form>
+    </dialog>
+</body>
+
+</html>

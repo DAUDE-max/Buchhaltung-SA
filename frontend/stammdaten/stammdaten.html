@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stammdaten · Buchhaltung</title>
+    <link rel="icon" href="/assets/icons/buchhaltung.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/base.css">
+    <link rel="stylesheet" href="/assets/background/background.css">
+    <link rel="stylesheet" href="/stammdaten/stammdaten.css">
+    <script type="module" src="/stammdaten/stammdaten.js"></script>
+</head>
+
+<body>
+    <div class="sky">
+        <div class="sky__clouds sky__clouds--far"></div>
+        <div class="sky__clouds sky__clouds--near"></div>
+    </div>
+    <header>
+        <div class="chrome-glass">
+            <a href="https://hub.daude.at"><img src="/assets/icons/home.svg" alt="Zum Hub"></a>
+            <h1>Buchhaltung</h1>
+            <img src="/assets/wappen.svg" id="wappen" alt="">
+        </div>
+    </header>
+    <nav class="chrome-glass" aria-label="Bereiche">
+        <a href="/">Übersicht</a>
+        <a href="/rechnungen">Rechnungen</a>
+        <a href="/stammdaten" aria-current="page">Stammdaten</a>
+        <a href="/auswertung">Auswertung</a>
+    </nav>
+
+    <main class="chrome-glass">
+        <h2 class="unsichtbar">Stammdaten</h2>
+        <!-- Reiter wechseln die Liste (Hash), Einstellungen ist ein Knopf und öffnet direkt den Dialog -->
+        <div class="leiste">
+            <nav class="reiter" aria-label="Art der Stammdaten">
+                <a href="#patienten">Patienten</a>
+                <a href="#kostentraeger">Kostenträger</a>
+                <a href="#steuerregeln">Steuerregeln</a>
+            </nav>
+            <button type="button" class="knopf einstellungen" id="einstellungen-knopf">⚙ Einstellungen</button>
+        </div>
+
+        <section id="patienten" hidden>
+            <div class="werkzeuge">
+                <input type="search" class="suche" placeholder="Suche" aria-label="Patienten suchen">
+                <button type="button" class="schalter-chip inaktive" aria-pressed="false" title="Auch deaktivierte Einträge anzeigen">Inaktive</button>
+                <button type="button" class="knopf primaer neu">+ Neuer Patient</button>
+            </div>
+            <table class="tabelle">
+                <thead>
+                    <tr><th>Name</th><th>Kostenträger</th><th>Steuerregel</th><th>E-Mail</th><th>Status</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <template class="zeile">
+                <tr>
+                    <td data-titel="Name"><button type="button" class="zeilen-knopf" data-feld="name"></button></td>
+                    <td data-titel="Kostenträger" data-feld="kostentraeger"></td>
+                    <td data-titel="Steuerregel" data-feld="steuerregel"></td>
+                    <td data-titel="E-Mail" data-feld="email"></td>
+                    <td data-titel="Status"><span class="badge inaktiv" data-feld="status"></span></td>
+                </tr>
+            </template>
+        </section>
+
+        <section id="kostentraeger" hidden>
+            <div class="werkzeuge">
+                <input type="search" class="suche" placeholder="Suche" aria-label="Kostenträger suchen">
+                <button type="button" class="schalter-chip inaktive" aria-pressed="false" title="Auch deaktivierte Einträge anzeigen">Inaktive</button>
+                <button type="button" class="knopf primaer neu">+ Neuer Kostenträger</button>
+            </div>
+            <table class="tabelle">
+                <thead>
+                    <tr><th>Name</th><th>Art</th><th>IK</th><th>Standard-Steuerregel</th><th>E-Mail</th><th>Status</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <template class="zeile">
+                <tr>
+                    <td data-titel="Name"><button type="button" class="zeilen-knopf" data-feld="name"></button></td>
+                    <td data-titel="Art" data-feld="art"></td>
+                    <td data-titel="IK" data-feld="ik_nummer"></td>
+                    <td data-titel="Steuerregel" data-feld="steuerregel"></td>
+                    <td data-titel="E-Mail" data-feld="email"></td>
+                    <td data-titel="Status"><span class="badge inaktiv" data-feld="status"></span></td>
+                </tr>
+            </template>
+        </section>
+
+        <section id="steuerregeln" hidden>
+            <div class="werkzeuge">
+                <input type="search" class="suche" placeholder="Suche" aria-label="Steuerregeln suchen">
+                <button type="button" class="schalter-chip inaktive" aria-pressed="false" title="Auch deaktivierte Einträge anzeigen">Inaktive</button>
+                <button type="button" class="knopf primaer neu">+ Neue Steuerregel</button>
+            </div>
+            <p class="leise erklaerung">Einmal mit dem Steuerberater festlegen. Änderungen gelten nur für neue Rechnungen.</p>
+            <table class="tabelle">
+                <thead>
+                    <tr><th>Bezeichnung</th><th class="zahl">Satz</th><th>Hinweis auf der Rechnung</th><th>Status</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <template class="zeile">
+                <tr>
+                    <td data-titel="Bezeichnung"><button type="button" class="zeilen-knopf" data-feld="bezeichnung"></button></td>
+                    <td data-titel="Satz" class="zahl" data-feld="satz"></td>
+                    <td data-titel="Hinweis" data-feld="hinweis"></td>
+                    <td data-titel="Status"><span class="badge inaktiv" data-feld="status"></span></td>
+                </tr>
+            </template>
+        </section>
+        <p class="leer" hidden>Keine Einträge.</p>
+    </main>
+
+    <dialog id="patient-dialog" aria-labelledby="patient-titel">
+        <form method="dialog">
+            <h2 id="patient-titel" data-feld="titel"></h2>
+            <div class="felder">
+                <label>Name<input type="text" name="name" required></label>
+                <label>Anschrift<textarea name="anschrift" rows="2" placeholder="Umschalt+Enter für neue Zeile"></textarea></label>
+                <label>E-Mail<input type="email" name="email"></label>
+                <label>Versicherten-Nr.<input type="text" name="versichertennr"></label>
+                <label>Kostenträger<select name="kostentraeger_id" required></select></label>
+                <label>Steuerregel<select name="steuerregel_id"></select></label>
+            </div>
+            <p class="fehler" hidden></p>
+            <div class="knoepfe">
+                <button type="button" class="knopf gefahr links" data-rolle="aktiv"></button>
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer">Speichern</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="kostentraeger-dialog" aria-labelledby="kt-titel">
+        <form method="dialog">
+            <h2 id="kt-titel" data-feld="titel"></h2>
+            <div class="felder">
+                <label>Name<input type="text" name="name" required></label>
+                <label>Art
+                    <select name="art">
+                        <option value="pflegekasse">Pflegekasse</option>
+                        <option value="selbstzahler">Selbstzahler</option>
+                        <option value="sonstige">Sonstige</option>
+                    </select>
+                </label>
+                <label>IK (Institutionskennzeichen)<input type="text" name="ik_nummer" inputmode="numeric"></label>
+                <label>Anschrift<textarea name="anschrift" rows="2" placeholder="Umschalt+Enter für neue Zeile"></textarea></label>
+                <label>E-Mail für Rechnungen<input type="email" name="email"></label>
+                <label>Standard-Steuerregel<select name="steuerregel_id" required></select></label>
+            </div>
+            <p class="fehler" hidden></p>
+            <div class="knoepfe">
+                <button type="button" class="knopf gefahr links" data-rolle="aktiv"></button>
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer">Speichern</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="steuerregel-dialog" aria-labelledby="sr-titel">
+        <form method="dialog">
+            <h2 id="sr-titel" data-feld="titel"></h2>
+            <p class="warnung">Gilt nur für neue Rechnungen. Bestehende behalten ihren Satz.</p>
+            <div class="felder">
+                <label>Bezeichnung<input type="text" name="bezeichnung" required></label>
+                <label>Steuersatz
+                    <select name="steuersatz">
+                        <option value="0">0 %</option>
+                        <option value="7">7 %</option>
+                        <option value="19">19 %</option>
+                    </select>
+                </label>
+                <label class="breit">Hinweis auf der Rechnung<input type="text" name="hinweis"></label>
+            </div>
+            <p class="fehler" hidden></p>
+            <div class="knoepfe">
+                <button type="button" class="knopf gefahr links" data-rolle="aktiv"></button>
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer">Speichern</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="einstellungen-dialog" aria-labelledby="einstellungen-titel">
+        <form method="dialog">
+            <h2 id="einstellungen-titel">Einstellungen</h2>
+
+            <section class="einstellungen-abschnitt">
+                <h3>Absender</h3>
+                <p class="leise">Erscheint im Kopf und Fuß jeder neuen Rechnung.</p>
+                <div class="felder">
+                    <label class="breit">Name<input type="text" name="name" required></label>
+                    <label>Straße<input type="text" name="strasse" required></label>
+                    <label>PLZ und Ort<input type="text" name="ort" required></label>
+                    <label>E-Mail<input type="email" name="email"></label>
+                    <label>Steuernummer<input type="text" name="steuernummer" required></label>
+                    <label>Bank<input type="text" name="bank"></label>
+                    <label>IBAN<input type="text" name="iban"></label>
+                </div>
+            </section>
+
+            <section class="einstellungen-abschnitt">
+                <h3>Rechnungsnummern</h3>
+                <dl class="nummern-stand">
+                    <dt>Letzte vergebene</dt><dd data-feld="letzte"></dd>
+                </dl>
+                <div class="felder">
+                    <label>Nächste Nummer
+                        <input type="text" name="naechste" inputmode="numeric" pattern="\d{4}-\d{4}" placeholder="JJJJ-NNNN" required>
+                        <small class="leise">Nur höher als die letzte vergebene möglich.</small>
+                    </label>
+                    <label class="begruendung" hidden>Begründung für die Lücke
+                        <input type="text" name="begruendung" placeholder="z. B. Fortsetzung des Excel-Nummernkreises">
+                    </label>
+                </div>
+                <details class="protokoll" hidden>
+                    <summary>Bisherige Änderungen</summary>
+                    <ul></ul>
+                </details>
+            </section>
+
+            <section class="einstellungen-abschnitt">
+                <h3>Umsatzsteuer</h3>
+                <div class="felder">
+                    <label>Voranmeldung
+                        <select name="voranmeldung">
+                            <option value="monat">monatlich</option>
+                            <option value="quartal">quartalsweise</option>
+                        </select>
+                    </label>
+                    <label>Versteuerung
+                        <select name="versteuerung">
+                            <option value="ist">Ist – bei Zahlungseingang</option>
+                            <option value="soll">Soll – bei Rechnungsdatum</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
+            <p class="fehler" hidden></p>
+            <div class="knoepfe">
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer">Speichern</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+
+</html>

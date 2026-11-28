@@ -1,0 +1,182 @@
+.leiste {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--linie);
+}
+
+.reiter {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto; /* schmale Bildschirme: Reiter scrollen statt die Seite zu verbreitern */
+}
+
+.reiter a:hover {
+    background: none;
+}
+
+.erklaerung {
+    margin: -8px 0 16px;
+    font-size: .9rem;
+}
+
+.reiter a {
+    /* .reiter ist ein <nav>: die Regeln der Hauptnavigation (nav a) hier zurücknehmen */
+    flex: none;
+    border-radius: 0;
+    white-space: nowrap;
+    padding: 10px 16px;
+    color: var(--leise);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.reiter a:hover {
+    opacity: 1;
+    color: #fff;
+}
+
+.reiter a[aria-current="true"] {
+    color: #fff;
+    border-bottom-color: var(--akzent);
+}
+
+/* Einstellungen ist kein Reiter: abgesetzt, wird nie „aktiv“ */
+.einstellungen {
+    margin-bottom: 8px;
+}
+
+#einstellungen-dialog {
+    width: min(640px, calc(100vw - 32px));
+}
+
+.einstellungen-abschnitt {
+    padding: 16px 0;
+    border-top: 1px solid var(--linie);
+}
+
+.einstellungen-abschnitt h3 {
+    margin: 0 0 10px;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--leise);
+}
+
+.einstellungen-abschnitt > p {
+    margin: 0 0 12px;
+}
+
+.nummern-stand {
+    display: flex;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+
+.nummern-stand dt {
+    color: var(--leise);
+}
+
+.nummern-stand dd {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+}
+
+.protokoll {
+    margin-top: 12px;
+    font-size: .9rem;
+}
+
+.protokoll summary {
+    cursor: pointer;
+    color: var(--leise);
+}
+
+.protokoll ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+}
+
+.werkzeuge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.werkzeuge p {
+    flex: 1;
+    margin: 0;
+}
+
+.suche {
+    flex: 1;
+    min-width: 180px;
+}
+
+.leise {
+    color: var(--leise);
+}
+
+.fehlt {
+    color: var(--warnung);
+}
+
+tr.inaktiv td {
+    color: var(--leise);
+}
+
+dialog .felder {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+dialog .felder .breit {
+    grid-column: 1 / -1;
+}
+
+.knoepfe .links {
+    margin-right: auto;
+}
+
+/* Reaktivieren ist harmlos und soll nicht rot aussehen */
+.knoepfe .links.reaktivieren {
+    border-color: var(--linie);
+    color: #fff;
+}
+
+.leer {
+    text-align: center;
+    color: var(--leise);
+    padding: 24px;
+}
+
+dialog .fehler {
+    margin: 14px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--gefahr);
+    background: rgba(255, 122, 122, .08);
+}
+
+@media (max-width: 600px) {
+    .leiste {
+        flex-wrap: wrap;
+    }
+
+    dialog .felder {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Handy: Suchfeld in eigener Zeile über die volle Breite */
+@media (max-width: 600px) {
+    .werkzeuge .suche {
+        flex-basis: 100%;
+    }
+}

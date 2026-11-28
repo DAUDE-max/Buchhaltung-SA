@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rechnungen · Buchhaltung</title>
+    <link rel="icon" href="/assets/icons/buchhaltung.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/base.css">
+    <link rel="stylesheet" href="/assets/background/background.css">
+    <link rel="stylesheet" href="/rechnungen/rechnungen.css">
+    <script type="module" src="/rechnungen/rechnungen.js"></script>
+</head>
+
+<body>
+    <div class="sky">
+        <div class="sky__clouds sky__clouds--far"></div>
+        <div class="sky__clouds sky__clouds--near"></div>
+    </div>
+    <header>
+        <div class="chrome-glass">
+            <a href="https://hub.daude.at"><img src="/assets/icons/home.svg" alt="Zum Hub"></a>
+            <h1>Buchhaltung</h1>
+            <img src="/assets/wappen.svg" id="wappen" alt="">
+        </div>
+    </header>
+    <nav class="chrome-glass" aria-label="Bereiche">
+        <a href="/">Übersicht</a>
+        <a href="/rechnungen" aria-current="page">Rechnungen</a>
+        <a href="/stammdaten">Stammdaten</a>
+        <a href="/auswertung">Auswertung</a>
+    </nav>
+
+    <main class="chrome-glass">
+        <h2 class="unsichtbar">Rechnungen</h2>
+        <div class="werkzeuge">
+            <div class="segmente" role="group" aria-label="Typ">
+                <button type="button" data-typ="alle" aria-pressed="true">Alle</button>
+                <button type="button" data-typ="erechnung" aria-pressed="false">E-Rechnung</button>
+                <button type="button" data-typ="privat" aria-pressed="false">Privat</button>
+            </div>
+            <button type="button" class="schalter-chip" id="nur-entwuerfe" aria-pressed="false">Nur Entwürfe</button>
+            <input type="search" id="suche" class="suche" placeholder="Suche: Name, Patient oder Nummer" aria-label="Suche">
+            <a class="knopf primaer" href="/rechnungen/bearbeiten">+ Neue Rechnung</a>
+        </div>
+
+        <table class="tabelle" id="liste">
+            <thead>
+                <tr>
+                    <th data-spalte="nummer"><button type="button" class="sortieren">Nr.<span aria-hidden="true"></span></button></th>
+                    <th data-spalte="empfaenger"><button type="button" class="sortieren">Name<span aria-hidden="true"></span></button></th>
+                    <th data-spalte="datum"><button type="button" class="sortieren">Datum<span aria-hidden="true"></span></button></th>
+                    <th>Typ</th>
+                    <th>Status</th>
+                    <th class="zahl">Brutto</th>
+                    <th><span class="unsichtbar">Zahlung</span></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <template id="zeile-vorlage">
+            <!-- Erste Zelle als Knopf: Tastatur und Screenreader bekommen Name und Rolle, die Tabelle bleibt Tabelle -->
+            <tr>
+                <td data-titel="Nr."><button type="button" class="zeilen-knopf" data-feld="nummer"></button></td>
+                <td data-titel="Name" data-feld="empfaenger"></td>
+                <td data-titel="Datum" data-feld="datum"></td>
+                <td data-titel="Typ" data-feld="typ"></td>
+                <td data-titel="Status"><span class="badge" data-feld="status"></span></td>
+                <td data-titel="Brutto" class="zahl" data-feld="brutto"></td>
+                <td class="zahlung"><button type="button" class="knopf klein bezahlt" hidden><span class="lang">Bezahlt?</span></button></td>
+            </tr>
+        </template>
+        <p class="leer" id="leer" hidden>Keine Rechnungen gefunden.</p>
+    </main>
+
+    <!-- Ansicht: öffnet sich über der Liste, ←/→ blättern -->
+    <dialog id="ansicht" aria-label="Rechnung">
+        <!-- Links Bearbeiten/Drucken, Mitte Zurück (bewusst weit weg von Senden), rechts die folgenreichen Aktionen -->
+        <div class="aktionen">
+            <div class="gruppe">
+                <button type="button" class="knopf" data-aktion="bearbeiten">Bearbeiten</button>
+                <button type="button" class="knopf" data-aktion="drucken">Drucken</button>
+            </div>
+            <button type="button" class="zurueck-link" data-aktion="schliessen" title="Zurück zur Liste (Esc)">← Zurück</button>
+            <div class="gruppe rechts">
+                <button type="button" class="knopf bezahlt-aktion" data-aktion="bezahlt" hidden>✓ Bezahlt</button>
+                <button type="button" class="knopf gefahr" data-aktion="storno">Storno</button>
+                <button type="button" class="knopf primaer" data-aktion="senden">Senden</button>
+            </div>
+        </div>
+        <!-- Blättern wie in der Fotoanzeige: links und rechts neben dem Blatt -->
+        <button type="button" class="blaettern links" data-aktion="zurueck" aria-label="Vorherige Rechnung" title="Vorherige (←)"></button>
+        <button type="button" class="blaettern rechts" data-aktion="vor" aria-label="Nächste Rechnung" title="Nächste (→)"></button>
+        <p class="statuszeile" id="statuszeile" role="status"></p>
+        <p class="hinweis" id="erechnung-hinweis" hidden>E-Rechnung: Verbindlich ist das XML. Das Blatt ist nur eine Ansicht davon.</p>
+        <div id="blatt-platz"></div>
+    </dialog>
+
+    <template id="blatt-vorlage">
+        <article class="blatt">
+            <p class="absenderzeile" data-feld="absenderzeile"></p>
+            <div class="kopf">
+                <address>
+                    <strong data-feld="empfaenger"></strong><br>
+                    <span class="anschrift" data-feld="anschrift"></span>
+                </address>
+                <dl class="eckdaten">
+                    <dt>Rechnungsnr.</dt><dd data-feld="nummer"></dd>
+                    <dt>Datum</dt><dd data-feld="datum"></dd>
+                    <dt>Leistung</dt><dd data-feld="leistung"></dd>
+                    <dt class="versichertennr">Versicherten-Nr.</dt><dd class="versichertennr" data-feld="versichertennr"></dd>
+                </dl>
+            </div>
+            <h2 data-feld="titel"></h2>
+            <p class="leistungsempfaenger">Leistungsempfänger: <span data-feld="patient"></span></p>
+            <table class="posten">
+                <thead>
+                    <tr><th>Pos.</th><th>Leistung</th><th class="zahl">Menge</th><th class="zahl">Einzelpreis</th><th class="zahl">USt</th><th class="zahl">Betrag</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <table class="summen">
+                <tbody></tbody>
+            </table>
+            <div class="steuerhinweise"></div>
+            <p data-feld="zahlung"></p>
+            <footer>
+                <span data-feld="fuss-name"></span>
+                <span data-feld="fuss-steuer"></span>
+                <span data-feld="fuss-bank"></span>
+            </footer>
+        </article>
+    </template>
+    <template id="posten-vorlage">
+        <tr><td data-feld="pos"></td><td data-feld="text"></td><td class="zahl" data-feld="menge"></td><td class="zahl" data-feld="einzelpreis"></td><td class="zahl" data-feld="satz"></td><td class="zahl" data-feld="betrag"></td></tr>
+    </template>
+    <template id="summe-vorlage">
+        <tr><th data-feld="name"></th><td class="zahl" data-feld="wert"></td></tr>
+    </template>
+
+    <!-- Bestätigen: Knopf erst aktiv, wenn die Nummer exakt eingetippt ist (assets/js/bestaetigen.js) -->
+    <dialog id="bestaetigen" aria-labelledby="bestaetigen-titel">
+        <form method="dialog">
+            <h2 id="bestaetigen-titel" data-feld="titel"></h2>
+            <dl class="zusammenfassung"></dl>
+            <p class="warnung" data-feld="warnung"></p>
+            <label>
+                <span>Zum Bestätigen <strong class="nummer" data-feld="nummer"></strong> eintippen:</span>
+                <input type="text" name="bestaetigung" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="knoepfe">
+                <button type="button" class="knopf" data-rolle="abbrechen">Abbrechen</button>
+                <button type="submit" class="knopf primaer" data-rolle="ok" disabled></button>
+            </div>
+        </form>
+    </dialog>
+</body>
+
+</html>

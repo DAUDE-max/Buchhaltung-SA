@@ -1,0 +1,277 @@
+.werkzeuge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.suche {
+    flex: 1;
+    min-width: 180px;
+}
+
+.leer {
+    text-align: center;
+    color: var(--leise);
+    padding: 24px;
+}
+
+/* Ansicht: breit genug fürs A4-Blatt, lässt links und rechts Platz für die Pfeile */
+#ansicht {
+    --breite: min(900px, calc(100vw - 160px));
+    width: var(--breite);
+    max-width: none;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.aktionen {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #121821;
+    border-bottom: 1px solid var(--linie);
+}
+
+.aktionen .gruppe {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.aktionen .gruppe.rechts {
+    justify-content: flex-end;
+}
+
+/* Zurück im Stil der Schalter-Chips: Pille, gestrichelt – klar anders als die Aktionen links und rechts */
+.zurueck-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px 8px 14px;
+    border: 1px dashed var(--linie);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 1rem;
+    color: var(--leise);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.zurueck-link:hover {
+    border-style: solid;
+    border-color: var(--akzent);
+    color: #fff;
+}
+
+.zurueck-link:focus-visible {
+    outline: 2px solid var(--akzent);
+    outline-offset: 2px;
+}
+
+/* Bezahlt-Knopf in der Liste: schmale Spalte ganz rechts */
+td.zahlung {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* Runde Pfeile links und rechts neben dem Blatt, mittig im Fenster */
+.blaettern {
+    position: fixed;
+    top: 50%;
+    z-index: 2;
+    width: 52px;
+    height: 52px;
+    margin-top: -26px;
+    border: 1px solid var(--linie);
+    border-radius: 50%;
+    background: rgba(18, 24, 33, .75) center / 18px no-repeat;
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: background-color .15s;
+}
+
+.blaettern:hover {
+    background-color: rgba(40, 52, 68, .9);
+}
+
+.blaettern:focus-visible {
+    outline: 2px solid var(--akzent);
+    outline-offset: 2px;
+}
+
+/* Außen neben dem Dialog; auf schmalen Bildschirmen über dem Blattrand */
+.blaettern.links {
+    /* dicht neben dem Dialog: Rand links = (100vw - Breite) / 2, davon Kreis + 12px Abstand */
+    /* 50 % statt 100vw: 100vw zählt den Scrollbalken mit, dann säße der Pfeil zu dicht am Dialog */
+    left: max(6px, calc(50% - var(--breite) / 2 - 52px - 12px));
+    background-position: calc(50% - 2px) 50%; /* Chevron leicht Richtung Spitze */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='18' viewBox='0 0 10 18'%3E%3Cpath d='M8.5 1.5L1.5 9l7 7.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.blaettern.rechts {
+    right: max(6px, calc(50% - var(--breite) / 2 - 52px - 12px));
+    background-position: calc(50% + 2px) 50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='18' viewBox='0 0 10 18'%3E%3Cpath d='M1.5 1.5l7 7.5-7 7.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Mittlere Breiten: Leiste darf zweizeilig werden (links/rechts nebeneinander, wenn es passt,
+   sonst untereinander), „Zurück“ bekommt eine eigene Zeile – nichts wird abgeschnitten */
+@media (max-width: 900px) {
+    #ansicht {
+        --breite: min(900px, calc(100vw - 140px));
+    }
+
+    .aktionen {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding: 12px 14px;
+        gap: 6px;
+    }
+
+    .aktionen .gruppe {
+        flex-wrap: wrap;
+    }
+
+    .aktionen .zurueck-link {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: center;
+    }
+
+    .aktionen .gruppe {
+        gap: 6px;
+    }
+
+    .aktionen .knopf {
+        padding: 8px 11px;
+        font-size: .95rem;
+    }
+
+    td.zahlung .lang {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    /* Kein Platz neben dem Blatt: Pfeile liegen unten auf dem Blatt */
+    #ansicht {
+        --breite: calc(100vw - 16px);
+    }
+
+    .blaettern.links,
+    .blaettern.rechts {
+        top: auto;
+        bottom: 20px;
+        margin-top: 0;
+    }
+
+    .blaettern.links {
+        left: 20px;
+    }
+
+    .blaettern.rechts {
+        right: 20px;
+    }
+
+    .aktionen {
+        padding: 10px 12px;
+    }
+
+    .aktionen .knopf {
+        padding: 7px 10px;
+        font-size: .9rem;
+    }
+
+    .aktionen .gruppe {
+        gap: 4px;
+    }
+
+    .blaettern {
+        width: 40px;
+        height: 40px;
+        margin-top: -20px;
+    }
+}
+
+.statuszeile,
+.hinweis {
+    margin: 12px 20px 0;
+    font-size: .95rem;
+}
+
+.statuszeile {
+    color: var(--leise);
+}
+
+/* Kurzes Aufleuchten, wenn ein gesperrter Knopf seinen Grund nennt */
+.statuszeile.blinken {
+    animation: blinken .8s ease-out;
+}
+
+@keyframes blinken {
+    from { color: var(--warnung); }
+    to   { color: var(--leise); }
+}
+
+.hinweis {
+    color: var(--akzent);
+}
+
+#ansicht .blatt {
+    margin: 20px auto 24px;
+    width: calc(100% - 40px);
+}
+
+/* Drucken: nur das Blatt, ohne Liste, Navigation und Aktionsleiste */
+@media print {
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    body > *:not(#ansicht),
+    #ansicht > *:not(#blatt-platz) {
+        display: none !important;
+    }
+
+    /* Der Dialog bleibt im Druck im „top layer“: position wird dort zu absolute, und die
+       Browser-Vorgaben (inset: 0, margin: auto) zentrieren ein langes Blatt mit negativem Rand –
+       der Kopf läge oberhalb der ersten Seite. Darum alles ausdrücklich zurücksetzen. */
+    #ansicht {
+        position: static;
+        inset: 0 auto auto 0;
+        margin: 0;
+        overflow: visible;
+        width: auto;
+        max-height: none;
+        border: 0;
+        box-shadow: none;
+        background: none;
+    }
+
+    #ansicht::backdrop {
+        display: none;
+    }
+
+    #ansicht .blatt {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        box-shadow: none;
+    }
+}
+
+/* Handy: Suchfeld in eigener Zeile über die volle Breite */
+@media (max-width: 600px) {
+    .werkzeuge .suche {
+        flex-basis: 100%;
+    }
+}
