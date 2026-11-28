@@ -158,3 +158,880 @@ footer img{
         }
 
 }
+/*
+        Buchhaltung: Grundwerte
+*/
+
+:root {
+        color-scheme: dark;
+        --leise: rgba(255, 255, 255, .62);
+        --linie: rgba(255, 255, 255, .14);
+        --flaeche: rgba(255, 255, 255, .06);
+        --flaeche-hover: rgba(255, 255, 255, .11);
+        --panel: #0e131bf0;
+        --akzent: #7cc4e8;
+        --ok: #6fd39a;
+        --warnung: #f0c060;
+        --gefahr: #ff7a7a;
+        --radius: 10px;
+}
+
+body {
+        font-size: 17px;
+}
+
+/* Nur für Screenreader sichtbar (z. B. Spaltentitel über Knopf-Spalten) */
+.unsichtbar {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+}
+
+/* hidden muss auch gegen display-Regeln wie bei .knopf gewinnen */
+[hidden] {
+        display: none !important;
+}
+
+/* Zum Arbeiten: Hintergrund steht still, Panels fast deckend (ruhiger, scrollt flüssiger) */
+.sky__clouds,
+.sky::after {
+        animation: none;
+}
+
+main.chrome-glass,
+nav.chrome-glass {
+        background: var(--panel);
+}
+
+main.chrome-glass {
+        padding: 24px;
+        margin-top: 0;
+}
+
+h2 {
+        margin: 0 0 16px;
+        font-size: 1.4rem;
+}
+
+/*
+        Grundwerte-Ende
+*/
+
+/*
+        Navigation
+*/
+
+nav.chrome-glass {
+        display: flex;
+        gap: 4px;
+        padding: 6px;
+        margin-top: 0;
+        margin-bottom: 16px;
+}
+
+nav a {
+        flex: 1;
+        text-align: center;
+        padding: 10px 12px;
+        border-radius: var(--radius);
+        color: var(--leise);
+}
+
+nav a:hover {
+        opacity: 1;
+        background: var(--flaeche-hover);
+}
+
+nav a[aria-current="page"] {
+        color: #fff;
+        background: var(--flaeche-hover);
+        box-shadow: inset 0 -2px 0 var(--akzent);
+}
+
+/*
+        Navigation-Ende
+*/
+
+/*
+        Knöpfe
+*/
+
+.knopf {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        padding: 9px 16px;
+        border: 1px solid var(--linie);
+        border-radius: var(--radius);
+        background: var(--flaeche);
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+}
+
+.knopf:hover {
+        background: var(--flaeche-hover);
+}
+
+.knopf:focus-visible,
+.chip:focus-visible,
+nav a:focus-visible,
+tbody tr:focus-visible {
+        outline: 2px solid var(--akzent);
+        outline-offset: 2px;
+}
+
+.knopf.primaer {
+        background: var(--akzent);
+        border-color: var(--akzent);
+        color: #0b1118;
+}
+
+.knopf.primaer:hover {
+        background: #9ad3ef;
+}
+
+.knopf.gefahr {
+        border-color: var(--gefahr);
+        color: var(--gefahr);
+}
+
+.knopf.gefahr.primaer {
+        background: var(--gefahr);
+        color: #1a0a0a;
+}
+
+/* Gesperrt, aber klickbar: erklärt beim Klick, warum es nicht geht */
+.knopf[aria-disabled="true"],
+.knopf:disabled {
+        opacity: .38;
+        cursor: not-allowed;
+}
+
+.knopf.klein {
+        padding: 4px 10px;
+        font-size: .9rem;
+}
+
+/*
+        Knöpfe-Ende
+*/
+
+/*
+        Filter-Chips
+*/
+
+.chip {
+        padding: 6px 14px;
+        border: 1px solid var(--linie);
+        border-radius: 999px;
+        background: transparent;
+        font-size: .95rem;
+        cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+        background: var(--akzent);
+        border-color: var(--akzent);
+        color: #0b1118;
+}
+
+/* Segment-Schalter: genau eine Wahl (Alle / E-Rechnung / Privat) */
+.segmente {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--linie);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, .25);
+}
+
+.segmente button {
+        padding: 6px 14px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        font-size: .95rem;
+        color: var(--leise);
+        cursor: pointer;
+}
+
+.segmente button:hover {
+        color: #fff;
+}
+
+.segmente button[aria-pressed="true"] {
+        background: var(--akzent);
+        color: #0b1118;
+}
+
+.segmente button:focus-visible {
+        outline: 2px solid var(--akzent);
+        outline-offset: 1px;
+}
+
+/* Schalter-Chip: kombinierbarer Filter, an/aus mit Häkchen (Nur Entwürfe, Inaktive) */
+.schalter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px 6px 10px;
+        border: 1px dashed var(--linie);
+        border-radius: 999px;
+        background: transparent;
+        font-size: .95rem;
+        color: var(--leise);
+        cursor: pointer;
+}
+
+.schalter-chip::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid currentColor;
+        border-radius: 4px;
+        box-sizing: border-box;
+}
+
+.schalter-chip[aria-pressed="true"] {
+        border-style: solid;
+        border-color: var(--akzent);
+        color: #fff;
+}
+
+.schalter-chip[aria-pressed="true"]::before {
+        border-color: var(--akzent);
+        background: var(--akzent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l2.8 2.8L9 1.2' fill='none' stroke='%230b1118' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat;
+}
+
+.schalter-chip:focus-visible {
+        outline: 2px solid var(--akzent);
+        outline-offset: 2px;
+}
+
+/*
+        Filter-Chips-Ende
+*/
+
+/*
+        Formularfelder
+*/
+
+input,
+select,
+textarea {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--linie);
+        border-radius: var(--radius);
+        background: rgba(0, 0, 0, .35);
+        font-size: 1rem;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+        outline: 2px solid var(--akzent);
+        outline-offset: 0;
+        border-color: transparent;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+        width: auto;
+        accent-color: var(--akzent);
+}
+
+/* Aufgeklappte Listen zeichnet der Browser; color-scheme: dark (oben) macht sie dunkel */
+option {
+        color: #fff;
+        background: #121821;
+}
+
+/* Eigener Pfeil statt Browser-Pfeil, überall gleich */
+select {
+        appearance: none;
+        padding-right: 32px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 11px center;
+        cursor: pointer;
+}
+
+/* Zahlenfelder ohne Pfeil-Kästchen */
+input[type="number"] {
+        appearance: textfield;
+        -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+}
+
+label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: .9rem;
+        color: var(--leise);
+}
+
+fieldset {
+        border: 1px solid var(--linie);
+        border-radius: var(--radius);
+        padding: 8px 12px;
+        margin: 0;
+}
+
+legend {
+        font-size: .9rem;
+        color: var(--leise);
+}
+
+/*
+        Formularfelder-Ende
+*/
+
+/*
+        Tabellen
+*/
+
+.tabelle {
+        width: 100%;
+        border-collapse: collapse;
+}
+
+.tabelle th {
+        text-align: left;
+        font-size: .85rem;
+        font-weight: 600;
+        color: var(--leise);
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--linie);
+}
+
+.tabelle td {
+        padding: 12px;
+        border-bottom: 1px solid var(--linie);
+}
+
+.tabelle tbody tr {
+        cursor: pointer;
+}
+
+.tabelle tbody tr:hover {
+        background: var(--flaeche-hover);
+}
+
+.zahl {
+        text-align: right !important;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+}
+
+/* Spaltenkopf als Sortier-Knopf */
+.sortieren {
+        all: unset;
+        cursor: pointer;
+        color: inherit;
+}
+
+.sortieren span {
+        margin-left: 4px;
+        opacity: .5;
+}
+
+.zeilen-knopf {
+        all: unset;
+        cursor: pointer;
+        color: inherit;
+}
+
+.zeilen-knopf:focus-visible {
+        outline: 2px solid var(--akzent);
+        outline-offset: 2px;
+        border-radius: 4px;
+}
+
+.sortieren:focus-visible {
+        outline: 2px solid var(--akzent);
+        outline-offset: 2px;
+        border-radius: 4px;
+}
+
+th[aria-sort] .sortieren {
+        color: #fff;
+}
+
+th[aria-sort] .sortieren span {
+        opacity: 1;
+}
+
+/*
+        Tabellen-Ende
+*/
+
+/*
+        Status-Badges
+*/
+
+.badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: .85rem;
+        font-weight: 600;
+        border: 1px solid currentColor;
+}
+
+.badge.entwurf {
+        color: var(--warnung);
+}
+
+.badge.gesendet {
+        color: var(--ok);
+}
+
+.badge.storniert {
+        color: var(--leise);
+}
+
+.badge.offen {
+        color: var(--warnung);
+        border-style: dashed;
+}
+
+.badge.bezahlt {
+        color: var(--ok);
+        background: rgba(111, 211, 154, .12);
+}
+
+.badge.inaktiv {
+        color: var(--leise);
+        border-style: dashed;
+}
+
+tr.storniert .zahl {
+        text-decoration: line-through;
+        color: var(--leise);
+}
+
+/*
+        Status-Badges-Ende
+*/
+
+/*
+        Hinweis-Leiste (unten, mit Rückgängig)
+*/
+
+.hinweis-leiste {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        z-index: 10;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 12px 10px 18px;
+        border: 1px solid var(--linie);
+        border-radius: 999px;
+        background: #1b2430;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+        box-sizing: border-box;
+        max-width: calc(100vw - 32px);
+        width: max-content;
+}
+
+.hinweis-leiste button {
+        padding: 6px 14px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--flaeche-hover);
+        font-weight: 600;
+        color: var(--akzent);
+        cursor: pointer;
+}
+
+/* Ansicht: „✓ Bezahlt“ als normale Aktion, grün umrandet wie die anderen Knöpfe groß */
+.knopf.bezahlt-aktion {
+        border-color: var(--ok);
+        color: var(--ok);
+}
+
+.knopf.bezahlt-aktion:hover {
+        background: rgba(111, 211, 154, .12);
+}
+
+/* Liste und Übersicht: „Bezahlt?“ sieht aus wie eine offene Frage (leeres Kästchen, gestrichelt), nicht wie ein Haken */
+.knopf.bezahlt {
+        gap: 8px;
+        border: 1px dashed rgba(111, 211, 154, .7);
+        background: transparent;
+        color: var(--ok);
+}
+
+.knopf.bezahlt::before {
+        content: "";
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid currentColor;
+        border-radius: 4px;
+        box-sizing: border-box;
+}
+
+.knopf.bezahlt:hover {
+        border-style: solid;
+        background: rgba(111, 211, 154, .1);
+}
+
+/*
+        Hinweis-Leiste-Ende
+*/
+
+/*
+        Dialoge
+*/
+
+dialog {
+        box-sizing: border-box;
+        width: min(560px, calc(100vw - 32px));
+        max-height: calc(100dvh - 32px);
+        padding: 24px;
+        border: 1px solid var(--linie);
+        border-radius: 16px;
+        background: #121821;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+
+dialog::backdrop {
+        background: rgba(4, 6, 10, .7);
+        backdrop-filter: blur(3px);
+}
+
+.dialog-kopf {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+}
+
+.dialog-kopf h2 {
+        margin: 0;
+}
+
+.knoepfe {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+}
+
+/* Bestätigen wie „Repository löschen“ auf GitHub */
+.zusammenfassung {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 6px 16px;
+        margin: 0 0 16px;
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--flaeche);
+}
+
+.zusammenfassung dt {
+        color: var(--leise);
+}
+
+.zusammenfassung dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-weight: 600;
+}
+
+.warnung {
+        padding: 10px 14px;
+        border-left: 3px solid var(--warnung);
+        background: rgba(240, 192, 96, .08);
+}
+
+.warnung.gefahr {
+        border-color: var(--gefahr);
+        background: rgba(255, 122, 122, .08);
+}
+
+.nummer {
+        font-family: ui-monospace, monospace;
+        color: #fff;
+}
+
+/*
+        Dialoge-Ende
+*/
+
+/*
+        A4-Blatt (Rechnung)
+*/
+
+/* Papier statt Glas: zeigt genau das, was der Empfänger bekommt */
+.blatt {
+        position: relative;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 794px;
+        /* Mindestens A4; bei vielen Positionen wächst das Blatt mit (kein overflow: hidden!) */
+        aspect-ratio: 210 / 297;
+        margin: 0 auto;
+        padding: 7% 8% 4%;
+        /* Spalte: Der Fuß steht mit margin-top: auto immer unten – auch wenn das Blatt mitwächst –
+           und kann den Inhalt nie überdecken */
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+        font-size: 13px;
+        line-height: 1.45;
+}
+
+.blatt,
+.blatt * {
+        color: #1b1f24;
+}
+
+.blatt .absenderzeile {
+        align-self: flex-start;
+        font-size: 10px;
+        color: #666;
+        border-bottom: 1px solid #ccc;
+        display: inline-block;
+        margin-bottom: 8px;
+}
+
+.blatt .kopf {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 40px;
+}
+
+.blatt address {
+        font-style: normal;
+}
+
+/* Mehrzeilige Anschrift aus der DB: Zeilenumbrüche anzeigen, ohne HTML einzufügen */
+.blatt .anschrift {
+        white-space: pre-line;
+}
+
+.blatt .eckdaten {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 2px 16px;
+        margin: 0;
+}
+
+.blatt .eckdaten dt {
+        color: #666;
+}
+
+.blatt .eckdaten dd {
+        margin: 0;
+        text-align: right;
+}
+
+.blatt h2 {
+        font-size: 18px;
+        margin: 0 0 8px;
+}
+
+.blatt table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0;
+}
+
+.blatt th,
+.blatt td {
+        padding: 6px 4px;
+        border-bottom: 1px solid #ddd;
+        text-align: left;
+}
+
+.blatt th {
+        font-size: 11px;
+        color: #555;
+        border-bottom: 1.5px solid #333;
+}
+
+.blatt .summen {
+        width: auto;
+        align-self: flex-end;
+}
+
+.blatt .summen th {
+        font-size: 13px;
+        font-weight: normal;
+        border: 0;
+        padding-right: 24px;
+}
+
+.blatt .summen td {
+        border: 0;
+        text-align: right;
+}
+
+.blatt .summen .gesamt th,
+.blatt .summen .gesamt td {
+        font-weight: 700;
+        border-top: 1.5px solid #333;
+}
+
+.blatt .steuerhinweis {
+        font-style: italic;
+}
+
+.blatt footer {
+        margin-top: auto;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 6px;
+        border-top: 1px solid #ccc;
+        font-size: 10px;
+}
+
+.blatt footer * {
+        color: #666;
+}
+
+.blatt.entwurf {
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Ctext x='300' y='300' transform='rotate(-35 300 300)' text-anchor='middle' dominant-baseline='middle' font-family='system-ui, sans-serif' font-size='110' font-weight='800' letter-spacing='8' fill='rgba(240,160,40,.2)'%3EENTWURF%3C/text%3E%3C/svg%3E") center / 85% no-repeat;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+}
+
+/*
+        A4-Blatt-Ende
+*/
+
+@media (max-width: 600px) {
+        main.chrome-glass {
+                padding: 16px;
+        }
+
+        nav.chrome-glass {
+                overflow-x: auto;
+        }
+
+        nav a {
+                flex: none;
+        }
+
+        dialog {
+                padding: 16px;
+        }
+
+}
+
+/* Schmale Fenster: Panels über die volle Breite mit 16px Rand statt 80vw, kleinere Kopfzeile */
+@media (max-width: 900px) {
+        .chrome-glass {
+                width: calc(100vw - 32px);
+        }
+
+        header h1 {
+                font-size: 2.6rem;
+        }
+
+        #wappen {
+                height: 72px;
+                width: 72px;
+        }
+}
+
+/* Tablet hochkant und Handy: Tabellen werden zu Karten */
+@media (max-width: 820px) {
+        /* Tabellen werden zu Karten: jede Zeile ein Block, Spaltentitel aus data-titel */
+        .tabelle thead {
+                display: none;
+        }
+
+        .tabelle tr {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+                gap: 2px 12px;
+                padding: 12px 4px;
+                border-bottom: 1px solid var(--linie);
+        }
+
+        .tabelle td {
+                display: contents;
+        }
+
+        .tabelle td {
+                overflow-wrap: anywhere;
+        }
+
+        .tabelle td::before {
+                content: attr(data-titel);
+                color: var(--leise);
+                font-size: .85rem;
+        }
+
+        /* Nur in Karten-Tabellen, nicht auf dem Rechnungsblatt */
+        .tabelle .zahl {
+                text-align: left !important;
+        }
+
+        .tabelle .badge {
+                justify-self: start;
+        }
+}
+
+/* Handy: kleinste Kopfzeile (steht am Ende, damit sie die 900px-Regeln überstimmt) */
+@media (max-width: 600px) {
+        header h1 {
+                font-size: 1.6rem;
+        }
+
+        #wappen {
+                height: 40px;
+                width: 40px;
+        }
+}
+
+/* Handy: das A4-Blatt wird schmal – kleinere Schrift, damit alle Spalten der Positionen sichtbar bleiben */
+@media (max-width: 600px) {
+        .blatt {
+                font-size: 9px;
+                padding: 6% 5% 4%;
+        }
+
+        .blatt h2 {
+                font-size: 13px;
+        }
+
+        .blatt th,
+        .blatt .absenderzeile,
+        .blatt footer {
+                font-size: 7.5px;
+        }
+
+        .blatt th,
+        .blatt td {
+                padding: 4px 2px;
+        }
+
+        .blatt .summen th,
+        .blatt .summen td {
+                font-size: 9px;
+        }
+}
