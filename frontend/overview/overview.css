@@ -6,6 +6,23 @@
     gap: 16px;
 }
 
+/* Breit: links Entwürfe und Umsatzsteuer untereinander, rechts die (oft lange) Liste offener
+   Rechnungen über beide Zeilen. Ohne feste Bereiche würde jede Kachel einer Zeile so hoch gezogen
+   wie die höchste daneben – mit viel leerem Raum. */
+@media (min-width: 800px) {
+    .kacheln {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "entwuerfe offene"
+            "ust       offene";
+        align-items: start;
+    }
+
+    .kachel-entwuerfe { grid-area: entwuerfe; }
+    .kachel-offene    { grid-area: offene; }
+    .kachel-ust       { grid-area: ust; }
+}
+
 .kachel {
     padding: 20px;
     border: 1px solid var(--linie);
