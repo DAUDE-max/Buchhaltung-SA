@@ -1,7 +1,5 @@
-use std::num::FpCategory::Nan;
-
 fn teile_gerundet(zaehler: i64, nenner: i64) -> i64 {
-    if (zaehler > 0) {
+    if zaehler > 0 {
         (zaehler + nenner / 2) / nenner
     } else {
         (zaehler - nenner / 2) / nenner
@@ -52,10 +50,10 @@ pub struct Summe {
 }
 
 pub fn berechnen(positionen: &[Position]) -> Summe {
-    let mut vectorCent: Vec<i64> = Vec::new();
-    let mut vectorGroup: Vec<Gruppe> = Vec::new();
+    let mut vector_cent: Vec<i64> = Vec::new();
+    let mut vector_group: Vec<Gruppe> = Vec::new();
     for p in positionen {
-        vectorCent.push(p.netto_cent());
+        vector_cent.push(p.netto_cent());
 
         let group = Gruppe {
             regel_id: p.regel_id,
@@ -65,25 +63,25 @@ pub fn berechnen(positionen: &[Position]) -> Summe {
             ust_cent: ust_cent(p.netto_cent(), p.steuersatz),
         };
 
-        let mut groupFound = false;
-        for g in vectorGroup.iter_mut() {
-            if (g.steuersatz == group.steuersatz && g.hinweis == group.hinweis) {
-                groupFound = true;
-                g.netto_cent = g.netto_cent + group.netto_cent;
+        let mut group_found = false;
+        for g in vector_group.iter_mut() {
+            if g.steuersatz == group.steuersatz && g.hinweis == group.hinweis {
+                group_found = true;
+                g.netto_cent += group.netto_cent;
                 g.ust_cent = ust_cent(g.netto_cent, g.steuersatz);
             }
         }
-        if !groupFound {
-            vectorGroup.push(group);
+        if !group_found {
+            vector_group.push(group);
         }
     }
-    let netto = vectorCent.iter().sum();
-    let ust = vectorGroup.iter().map(|g| g.ust_cent).sum();
+    let netto = vector_cent.iter().sum();
+    let ust = vector_group.iter().map(|g| g.ust_cent).sum();
     let brutto = netto + ust;
 
     Summe {
-        zeilen_netto_cent: vectorCent,
-        gruppen: vectorGroup,
+        zeilen_netto_cent: vector_cent,
+        gruppen: vector_group,
         netto_cent: netto,
         ust_cent: ust,
         brutto_cent: brutto,
@@ -175,5 +173,15 @@ mod tests {
         assert_eq!(res.ust_cent, 0);
         assert_eq!(res.brutto_cent, 0);
         assert_eq!(res.gruppen.len(), 0);
+    }
+
+    #[test]
+    fn berechnen_4() {
+        let arr: [Position; 2] = [
+            create_pos(-8000, 3500, 19, "frei"),
+            create_pos(8000, 3500, 19, ""),
+        ];
+        let res = berechnen(&arr);
+        assert_eq!(res.gruppen.len(), 2);
     }
 }
