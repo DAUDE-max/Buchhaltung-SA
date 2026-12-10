@@ -96,7 +96,8 @@ pub fn darf_zahlung_zuruecknehmen(status: Status, bezahlt: bool) -> Result<(), &
 #[cfg(test)]
 mod tests {
     use crate::domain::status::{
-        Status, darf_bearbeiten, darf_loeschen, darf_senden, darf_stornieren, darf_zahlung_zuruecknehmen, ist_offen,
+        Status, darf_bearbeiten, darf_loeschen, darf_senden, darf_stornieren,
+        darf_zahlung_zuruecknehmen, ist_offen,
     };
 
     #[test]
@@ -141,7 +142,7 @@ mod tests {
     }
 
     #[test]
-    fn ist_offen_test(){
+    fn ist_offen_test() {
         assert_eq!(ist_offen(Status::Gesendet, false, None), true);
         assert_eq!(ist_offen(Status::Gesendet, true, None), false);
         assert_eq!(ist_offen(Status::Entwurf, false, None), false);
@@ -149,12 +150,19 @@ mod tests {
     }
 
     #[test]
-    fn darf_zahlung_zuruecknehmen_test(){
+    fn darf_zahlung_zuruecknehmen_test() {
         assert_eq!(darf_zahlung_zuruecknehmen(Status::Gesendet, true), Ok(()));
-        assert_eq!(darf_zahlung_zuruecknehmen(Status::Gesendet, false), Err("Keine Zahlung erfasst"));
-        assert_eq!(darf_zahlung_zuruecknehmen(Status::Storniert, false), Err("Keine Zahlung erfasst"));
-        assert_eq!(darf_zahlung_zuruecknehmen(Status::Storniert, true), Err("Rechnung ist storniert - Zahlung bleibt erfasst"));
+        assert_eq!(
+            darf_zahlung_zuruecknehmen(Status::Gesendet, false),
+            Err("Keine Zahlung erfasst")
+        );
+        assert_eq!(
+            darf_zahlung_zuruecknehmen(Status::Storniert, false),
+            Err("Keine Zahlung erfasst")
+        );
+        assert_eq!(
+            darf_zahlung_zuruecknehmen(Status::Storniert, true),
+            Err("Rechnung ist storniert - Zahlung bleibt erfasst")
+        );
     }
-
-
 }
