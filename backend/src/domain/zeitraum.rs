@@ -175,7 +175,13 @@ impl fmt::Display for Zeitraum {
 }
 
 pub fn naechste_voranmeldung(heute: &str, quartalsweise: bool) -> (Zeitraum, String) {
-    
+    let res = Zeitraum::enthaltend(heute, quartalsweise);
+    let vorheriger = res.vorheriger();
+    if heute <= vorheriger.frist().as_str() {
+    (vorheriger, vorheriger.frist())
+    } else {
+        (res, res.frist())
+    }
 }
 
 #[cfg(test)]
@@ -429,7 +435,7 @@ mod test {
         assert_eq!(Zeitraum::Quartal { jahr: 2026, quartal: 4 }.frist(), "2027-01-10"); // Jahreswechsel
         assert_eq!(Zeitraum::Jahr(2026).frist(), "2027-01-10");
     }
-/*
+
     #[test]
     fn naechste_voranmeldung_test() {
         let monat = |jahr, monat| Zeitraum::Monat { jahr, monat };
@@ -450,5 +456,5 @@ mod test {
         assert_eq!(naechste_voranmeldung("2026-10-03", true), (quartal(2026, 3), "2026-10-10".to_string()));
         // Zweiter Monat des Quartals: das laufende
         assert_eq!(naechste_voranmeldung("2026-11-05", true), (quartal(2026, 4), "2027-01-10".to_string()));
-    }*/
+    }
 }
