@@ -1,4 +1,12 @@
-fn teile_gerundet(zaehler: i64, nenner: i64) -> i64 {
+/// Teilt und rundet kaufmännisch, symmetrisch um 0 (2,5 → 3, −2,5 → −3).
+/// Der Nenner muss positiv sein – oder Zähler und Nenner haben beide das Vorzeichen gewechselt.
+pub fn teile_gerundet(zaehler: i64, nenner: i64) -> i64 {
+    // negativer Nenner (Erstattung ÷ negatives Brutto): beide Vorzeichen tauschen
+    let (zaehler, nenner) = if nenner < 0 {
+        (-zaehler, -nenner)
+    } else {
+        (zaehler, nenner)
+    };
     if zaehler > 0 {
         (zaehler + nenner / 2) / nenner
     } else {
@@ -127,6 +135,9 @@ mod tests {
     fn teile_gerundet_test() {
         assert_eq!(teile_gerundet(5, 2), 3);
         assert_eq!(teile_gerundet(-5, 2), -3);
+        assert_eq!(teile_gerundet(5, -2), -3);
+        assert_eq!(teile_gerundet(-5, -2), 3);
+        assert_eq!(teile_gerundet(0, 7), 0);
     }
 
     #[test]

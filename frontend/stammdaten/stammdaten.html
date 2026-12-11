@@ -36,18 +36,18 @@
         <!-- Reiter wechseln die Liste (Hash), Einstellungen ist ein Knopf und öffnet direkt den Dialog -->
         <div class="leiste">
             <nav class="reiter" aria-label="Art der Stammdaten">
-                <a href="#patienten">Patienten</a>
+                <a href="#kunden">Kunden</a>
                 <a href="#kostentraeger">Kostenträger</a>
                 <a href="#steuerregeln">Steuerregeln</a>
             </nav>
             <button type="button" class="knopf einstellungen" id="einstellungen-knopf">⚙ Einstellungen</button>
         </div>
 
-        <section id="patienten" hidden>
+        <section id="kunden" hidden>
             <div class="werkzeuge">
-                <input type="search" class="suche" placeholder="Suche" aria-label="Patienten suchen">
+                <input type="search" class="suche" placeholder="Suche" aria-label="Kunden suchen">
                 <button type="button" class="schalter-chip inaktive" aria-pressed="false" title="Auch deaktivierte Einträge anzeigen">Inaktive</button>
-                <button type="button" class="knopf primaer neu">+ Neuer Patient</button>
+                <button type="button" class="knopf primaer neu">+ Neuer Kunde</button>
             </div>
             <table class="tabelle">
                 <thead>
@@ -115,9 +115,9 @@
         <p class="leer" hidden>Keine Einträge.</p>
     </main>
 
-    <dialog id="patient-dialog" aria-labelledby="patient-titel">
+    <dialog id="kunde-dialog" aria-labelledby="kunde-titel">
         <form method="dialog">
-            <h2 id="patient-titel" data-feld="titel"></h2>
+            <h2 id="kunde-titel" data-feld="titel"></h2>
             <div class="felder">
                 <label>Name<input type="text" name="name" required></label>
                 <label>Anschrift<textarea name="anschrift" rows="2" placeholder="Umschalt+Enter für neue Zeile"></textarea></label>
@@ -170,7 +170,6 @@
                 <label>Steuersatz
                     <select name="steuersatz">
                         <option value="0">0 %</option>
-                        <option value="7">7 %</option>
                         <option value="19">19 %</option>
                     </select>
                 </label>
@@ -230,12 +229,6 @@
                         <select name="voranmeldung">
                             <option value="monat">monatlich</option>
                             <option value="quartal">quartalsweise</option>
-                        </select>
-                    </label>
-                    <label>Versteuerung
-                        <select name="versteuerung">
-                            <option value="ist">Ist – bei Zahlungseingang</option>
-                            <option value="soll">Soll – bei Rechnungsdatum</option>
                         </select>
                     </label>
                 </div>

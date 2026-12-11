@@ -1,7 +1,5 @@
 use std::fmt;
 
-use crate::domain::nummernkreis::Nummer;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Zeitraum {
     Monat { jahr: i32, monat: u32 },     // 1..=12
@@ -19,9 +17,9 @@ pub fn tage_im_monat(jahr: i32, monat: u32) -> u32 {
         4 | 6 | 9 | 11 => 30,
         _ => {
             if ist_schaltjahr(jahr) {
-                return 29;
+                29
             } else {
-                return 28;
+                28
             }
         }
     }
@@ -30,9 +28,10 @@ pub fn tage_im_monat(jahr: i32, monat: u32) -> u32 {
 /// Genau `stellen` Ziffern → Zahl, sonst None ("+1", "1 ", "ä" fallen hier raus)
 fn ziffern(text: &str, stellen: usize) -> Option<u32> {
     if text.len() != stellen || !text.chars().all(|c| c.is_ascii_digit()) {
-        return None;
+        None
+    } else {
+        text.parse().ok() // Result → Option: Ok(x) wird Some(x), Err wird None
     }
-    text.parse().ok() // Result → Option: Ok(x) wird Some(x), Err wird None
 }
 
 impl Zeitraum {
@@ -61,19 +60,19 @@ impl Zeitraum {
 
         let monat = ziffern(rest, 2)?;
         if !(1..=12).contains(&monat) {
-            return None;
+            None
+        } else {
+            Some(Zeitraum::Monat { jahr, monat })
         }
-        Some(Zeitraum::Monat { jahr, monat })
     }
 
     pub fn erster_und_letzter_monat(&self) -> (u32, u32) {
         match self {
-            Zeitraum::Jahr(jahr) => (1, 12),
-            Zeitraum::Monat { jahr, monat } => (monat.clone(), monat.clone()),
-            Zeitraum::Quartal { jahr, quartal } => (
-                1 + 3 * (quartal.clone() - 1),
-                3 + (3 * (quartal.clone() - 1)),
-            ),
+            Zeitraum::Jahr(..) => (1, 12),
+            Zeitraum::Monat { jahr: _, monat } => (*monat, *monat),
+            Zeitraum::Quartal { jahr: _, quartal } => {
+                (1 + 3 * (*quartal - 1), 3 + (3 * (quartal - 1)))
+            }
         }
     }
 
@@ -92,7 +91,7 @@ impl Zeitraum {
 
     pub fn enthaelt(&self, datum: &str) -> bool {
         let (lower, upper) = self.grenzen();
-        lower <= datum.to_string() && datum.to_string() <= upper
+        lower.as_str() <= datum && datum <= upper.as_str()
     }
 
     pub fn enthaltend(datum: &str, quartalsweise: bool) -> Zeitraum {
@@ -102,16 +101,14 @@ impl Zeitraum {
         let jahr = jahr.parse().unwrap();
         let monat = monat.parse().unwrap();
 
-        if (!quartalsweise) {
-            return Zeitraum::Monat {
-                jahr: jahr,
-                monat: monat,
-            };
+        if !quartalsweise {
+            Zeitraum::Monat { jahr, monat }
+        } else {
+            Zeitraum::Quartal {
+                jahr,
+                quartal: (monat - 1) / 3 + 1,
+            }
         }
-        return Zeitraum::Quartal {
-            jahr: jahr,
-            quartal: (monat - 1) / 3 + 1,
-        };
     }
 
     pub fn vorheriger(&self) -> Zeitraum {
@@ -119,48 +116,48 @@ impl Zeitraum {
             Zeitraum::Jahr(jahr) => Zeitraum::Jahr(jahr - 1),
             Zeitraum::Monat { jahr, monat } => {
                 if *monat == 1 {
-                    return Zeitraum::Monat {
+                    Zeitraum::Monat {
                         jahr: jahr - 1,
                         monat: 12,
-                    };
+                    }
                 } else {
-                    return Zeitraum::Monat {
+                    Zeitraum::Monat {
                         jahr: *jahr,
                         monat: *monat - 1,
-                    };
+                    }
                 }
             }
             Zeitraum::Quartal { jahr, quartal } => {
                 if *quartal == 1 {
-                    return Zeitraum::Quartal {
+                    Zeitraum::Quartal {
                         jahr: *jahr - 1,
                         quartal: 4,
-                    };
+                    }
                 } else {
-                    return Zeitraum::Quartal {
+                    Zeitraum::Quartal {
                         jahr: *jahr,
                         quartal: *quartal - 1,
-                    };
+                    }
                 }
             }
         }
     }
 
     pub fn frist(&self) -> String {
-        let mut jahr = match self {
+        let jahr = match self {
             Zeitraum::Jahr(jahr)
             | Zeitraum::Monat { jahr, .. }
             | Zeitraum::Quartal { jahr, .. } => *jahr,
         };
 
-       let (.., ende) = self.erster_und_letzter_monat();
-       let (ende, jahr) = if ende == 12 {
-        (1, jahr + 1)
-       } else {
-        (ende +1, jahr)
-       };
+        let (.., ende) = self.erster_und_letzter_monat();
+        let (ende, jahr) = if ende == 12 {
+            (1, jahr + 1)
+        } else {
+            (ende + 1, jahr)
+        };
 
-       format!("{}-{:02}-10", jahr, ende)  
+        format!("{}-{:02}-10", jahr, ende)
     }
 }
 
@@ -178,7 +175,7 @@ pub fn naechste_voranmeldung(heute: &str, quartalsweise: bool) -> (Zeitraum, Str
     let res = Zeitraum::enthaltend(heute, quartalsweise);
     let vorheriger = res.vorheriger();
     if heute <= vorheriger.frist().as_str() {
-    (vorheriger, vorheriger.frist())
+        (vorheriger, vorheriger.frist())
     } else {
         (res, res.frist())
     }
@@ -419,20 +416,95 @@ mod test {
 
     #[test]
     fn vorheriger_test() {
-        assert_eq!(Zeitraum::Monat { jahr: 2026, monat: 11 }.vorheriger(), Zeitraum::Monat { jahr: 2026, monat: 10 });
-        assert_eq!(Zeitraum::Monat { jahr: 2026, monat: 1 }.vorheriger(), Zeitraum::Monat { jahr: 2025, monat: 12 }); // Jahreswechsel
-        assert_eq!(Zeitraum::Quartal { jahr: 2026, quartal: 3 }.vorheriger(), Zeitraum::Quartal { jahr: 2026, quartal: 2 });
-        assert_eq!(Zeitraum::Quartal { jahr: 2026, quartal: 1 }.vorheriger(), Zeitraum::Quartal { jahr: 2025, quartal: 4 }); // Jahreswechsel
+        assert_eq!(
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 11
+            }
+            .vorheriger(),
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 10
+            }
+        );
+        assert_eq!(
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 1
+            }
+            .vorheriger(),
+            Zeitraum::Monat {
+                jahr: 2025,
+                monat: 12
+            }
+        ); // Jahreswechsel
+        assert_eq!(
+            Zeitraum::Quartal {
+                jahr: 2026,
+                quartal: 3
+            }
+            .vorheriger(),
+            Zeitraum::Quartal {
+                jahr: 2026,
+                quartal: 2
+            }
+        );
+        assert_eq!(
+            Zeitraum::Quartal {
+                jahr: 2026,
+                quartal: 1
+            }
+            .vorheriger(),
+            Zeitraum::Quartal {
+                jahr: 2025,
+                quartal: 4
+            }
+        ); // Jahreswechsel
         assert_eq!(Zeitraum::Jahr(2026).vorheriger(), Zeitraum::Jahr(2025));
     }
- 
+
     #[test]
     fn frist_test() {
-        assert_eq!(Zeitraum::Monat { jahr: 2026, monat: 11 }.frist(), "2026-12-10");
-        assert_eq!(Zeitraum::Monat { jahr: 2026, monat: 3 }.frist(), "2026-04-10"); // mit Null
-        assert_eq!(Zeitraum::Monat { jahr: 2026, monat: 12 }.frist(), "2027-01-10"); // Jahreswechsel
-        assert_eq!(Zeitraum::Quartal { jahr: 2026, quartal: 1 }.frist(), "2026-04-10");
-        assert_eq!(Zeitraum::Quartal { jahr: 2026, quartal: 4 }.frist(), "2027-01-10"); // Jahreswechsel
+        assert_eq!(
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 11
+            }
+            .frist(),
+            "2026-12-10"
+        );
+        assert_eq!(
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 3
+            }
+            .frist(),
+            "2026-04-10"
+        ); // mit Null
+        assert_eq!(
+            Zeitraum::Monat {
+                jahr: 2026,
+                monat: 12
+            }
+            .frist(),
+            "2027-01-10"
+        ); // Jahreswechsel
+        assert_eq!(
+            Zeitraum::Quartal {
+                jahr: 2026,
+                quartal: 1
+            }
+            .frist(),
+            "2026-04-10"
+        );
+        assert_eq!(
+            Zeitraum::Quartal {
+                jahr: 2026,
+                quartal: 4
+            }
+            .frist(),
+            "2027-01-10"
+        ); // Jahreswechsel
         assert_eq!(Zeitraum::Jahr(2026).frist(), "2027-01-10");
     }
 
@@ -442,19 +514,49 @@ mod test {
         let quartal = |jahr, quartal| Zeitraum::Quartal { jahr, quartal };
 
         // Monatlich: bis zum 10. ist noch der Vormonat dran, danach der laufende
-        assert_eq!(naechste_voranmeldung("2026-12-05", false), (monat(2026, 11), "2026-12-10".to_string()));
-        assert_eq!(naechste_voranmeldung("2026-12-10", false), (monat(2026, 11), "2026-12-10".to_string())); // der 10. zählt noch
-        assert_eq!(naechste_voranmeldung("2026-12-11", false), (monat(2026, 12), "2027-01-10".to_string()));
-        assert_eq!(naechste_voranmeldung("2027-01-05", false), (monat(2026, 12), "2027-01-10".to_string())); // über den Jahreswechsel
+        assert_eq!(
+            naechste_voranmeldung("2026-12-05", false),
+            (monat(2026, 11), "2026-12-10".to_string())
+        );
+        assert_eq!(
+            naechste_voranmeldung("2026-12-10", false),
+            (monat(2026, 11), "2026-12-10".to_string())
+        ); // der 10. zählt noch
+        assert_eq!(
+            naechste_voranmeldung("2026-12-11", false),
+            (monat(2026, 12), "2027-01-10".to_string())
+        );
+        assert_eq!(
+            naechste_voranmeldung("2027-01-05", false),
+            (monat(2026, 12), "2027-01-10".to_string())
+        ); // über den Jahreswechsel
 
         // Quartalsweise
-        assert_eq!(naechste_voranmeldung("2026-11-28", true), (quartal(2026, 4), "2027-01-10".to_string()));
-        assert_eq!(naechste_voranmeldung("2027-01-05", true), (quartal(2026, 4), "2027-01-10".to_string()));
-        assert_eq!(naechste_voranmeldung("2027-01-10", true), (quartal(2026, 4), "2027-01-10".to_string())); // der 10. zählt noch
-        assert_eq!(naechste_voranmeldung("2027-01-11", true), (quartal(2027, 1), "2027-04-10".to_string()));
+        assert_eq!(
+            naechste_voranmeldung("2026-11-28", true),
+            (quartal(2026, 4), "2027-01-10".to_string())
+        );
+        assert_eq!(
+            naechste_voranmeldung("2027-01-05", true),
+            (quartal(2026, 4), "2027-01-10".to_string())
+        );
+        assert_eq!(
+            naechste_voranmeldung("2027-01-10", true),
+            (quartal(2026, 4), "2027-01-10".to_string())
+        ); // der 10. zählt noch
+        assert_eq!(
+            naechste_voranmeldung("2027-01-11", true),
+            (quartal(2027, 1), "2027-04-10".to_string())
+        );
         // Mitten im Quartal, aber erster Monat vor dem 10.: noch das Vorquartal
-        assert_eq!(naechste_voranmeldung("2026-10-03", true), (quartal(2026, 3), "2026-10-10".to_string()));
+        assert_eq!(
+            naechste_voranmeldung("2026-10-03", true),
+            (quartal(2026, 3), "2026-10-10".to_string())
+        );
         // Zweiter Monat des Quartals: das laufende
-        assert_eq!(naechste_voranmeldung("2026-11-05", true), (quartal(2026, 4), "2027-01-10".to_string()));
+        assert_eq!(
+            naechste_voranmeldung("2026-11-05", true),
+            (quartal(2026, 4), "2027-01-10".to_string())
+        );
     }
 }

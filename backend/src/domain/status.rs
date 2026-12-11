@@ -52,7 +52,7 @@ pub fn darf_senden(
                 return Err("Empfänger hat keine E-Mail-Adresse");
             }
             if anzahl_positionen == 0 {
-                return Err("Rechung ohne Positionen");
+                return Err("Rechnung ohne Positionen");
             }
             Ok(())
         }
@@ -66,7 +66,7 @@ pub fn darf_stornieren(
 ) -> Result<(), &'static str> {
     match status {
         Status::Entwurf => Err("Noch nicht versendet"),
-        Status::Storniert => Err("Bereits Storniert"),
+        Status::Storniert => Err("Bereits storniert"),
         Status::Gesendet => {
             if ist_storno {
                 return Err("Eine Stornorechnung kann nicht storniert werden");
@@ -79,26 +79,9 @@ pub fn darf_stornieren(
     }
 }
 
-pub fn ist_offen(status: Status, bezahlt: bool, original_bezahlt: Option<bool>) -> bool {
-    status == Status::Gesendet && original_bezahlt.unwrap_or(true) && !bezahlt
-}
-
-pub fn darf_zahlung_zuruecknehmen(status: Status, bezahlt: bool) -> Result<(), &'static str> {
-    if !bezahlt {
-        Err("Keine Zahlung erfasst")
-    } else if status != Status::Gesendet {
-        Err("Rechnung ist storniert - Zahlung bleibt erfasst")
-    } else {
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use crate::domain::status::{
-        Status, darf_bearbeiten, darf_loeschen, darf_senden, darf_stornieren,
-        darf_zahlung_zuruecknehmen, ist_offen,
-    };
+    use super::*;
 
     #[test]
     fn aus_text_test() {
@@ -139,30 +122,5 @@ mod tests {
 
         assert_ne!(darf_stornieren(Status::Gesendet, true, true), Ok(()));
         assert_ne!(darf_stornieren(Status::Gesendet, false, false), Ok(()));
-    }
-
-    #[test]
-    fn ist_offen_test() {
-        assert_eq!(ist_offen(Status::Gesendet, false, None), true);
-        assert_eq!(ist_offen(Status::Gesendet, true, None), false);
-        assert_eq!(ist_offen(Status::Entwurf, false, None), false);
-        assert_eq!(ist_offen(Status::Gesendet, false, Some(true)), true);
-    }
-
-    #[test]
-    fn darf_zahlung_zuruecknehmen_test() {
-        assert_eq!(darf_zahlung_zuruecknehmen(Status::Gesendet, true), Ok(()));
-        assert_eq!(
-            darf_zahlung_zuruecknehmen(Status::Gesendet, false),
-            Err("Keine Zahlung erfasst")
-        );
-        assert_eq!(
-            darf_zahlung_zuruecknehmen(Status::Storniert, false),
-            Err("Keine Zahlung erfasst")
-        );
-        assert_eq!(
-            darf_zahlung_zuruecknehmen(Status::Storniert, true),
-            Err("Rechnung ist storniert - Zahlung bleibt erfasst")
-        );
     }
 }

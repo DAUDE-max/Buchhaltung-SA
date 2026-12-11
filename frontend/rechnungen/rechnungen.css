@@ -17,8 +17,9 @@
     padding: 24px;
 }
 
-/* Ansicht: breit genug fürs A4-Blatt, lässt links und rechts Platz für die Pfeile */
-#ansicht {
+/* Ansicht und Aufforderungs-Vorschau: breit genug fürs A4-Blatt, lässt links und rechts Platz für die Pfeile */
+#ansicht,
+#aufforderung {
     --breite: min(900px, calc(100vw - 160px));
     width: var(--breite);
     max-width: none;
@@ -124,7 +125,8 @@ td.zahlung {
 /* Mittlere Breiten: Leiste darf zweizeilig werden (links/rechts nebeneinander, wenn es passt,
    sonst untereinander), „Zurück“ bekommt eine eigene Zeile – nichts wird abgeschnitten */
 @media (max-width: 900px) {
-    #ansicht {
+    #ansicht,
+    #aufforderung {
         --breite: min(900px, calc(100vw - 140px));
     }
 
@@ -162,7 +164,8 @@ td.zahlung {
 
 @media (max-width: 600px) {
     /* Kein Platz neben dem Blatt: Pfeile liegen unten auf dem Blatt */
-    #ansicht {
+    #ansicht,
+    #aufforderung {
         --breite: calc(100vw - 16px);
     }
 
@@ -225,9 +228,218 @@ td.zahlung {
     color: var(--akzent);
 }
 
-#ansicht .blatt {
+#ansicht .blatt,
+#aufforderung .blatt {
     margin: 20px auto 24px;
     width: calc(100% - 40px);
+}
+
+/* ---------- Zahlungen unter dem Blatt ---------- */
+
+.zahlungen {
+    margin: 0 20px 24px;
+    padding: 16px 20px;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius);
+    background: var(--flaeche);
+}
+
+.zahlungen-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.zahlungen-kopf h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.zahlungen-kopf .gruppe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.zahlungen .statuszeile {
+    margin: 8px 0 0;
+}
+
+.zahlungen .statuszeile:empty {
+    display: none;
+}
+
+.leise {
+    color: var(--leise);
+}
+
+.keine-zahlung {
+    margin: 12px 0 0;
+}
+
+.zahlungsliste {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+}
+
+.zahlungsliste td,
+.zahlungsliste th {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--linie);
+    text-align: left;
+    font-weight: normal;
+}
+
+.zahlungsliste tfoot th {
+    color: var(--leise);
+}
+
+.zahlungsliste tfoot tr:last-child th,
+.zahlungsliste tfoot tr:last-child td {
+    border-bottom: 0;
+    font-weight: 600;
+    color: #fff;
+}
+
+.zahlungsliste .rest.offen td {
+    color: var(--warnung);
+}
+
+.entfernen-spalte {
+    width: 1%;
+    text-align: right !important;
+}
+
+.aufforderungen {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    color: var(--leise);
+}
+
+/* ---------- Dialog „Zahlung erfassen“ ---------- */
+
+#zahlung-dialog h2 {
+    margin-top: 0;
+}
+
+#zahlung-dialog .felder {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+#zahlung-dialog .breit {
+    grid-column: 1 / -1;
+}
+
+#zahlung-dialog fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+}
+
+label.radio {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+#zahlung-dialog .fehler {
+    margin: 14px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--gefahr);
+    background: rgba(255, 122, 122, .08);
+}
+
+/* ---------- Zahlungsaufforderung (Blatt) ---------- */
+
+#aufforderung .statuszeile {
+    margin: 12px 20px 0;
+}
+
+.aufforderung-blatt .bezug {
+    margin-top: 0;
+    color: #555;
+}
+
+/* Tabelle über die ganze Breite: die Zeilen „von Ihrer Pflegekasse … bezahlt am …“ sind lang */
+.blatt.aufforderung-blatt .summen {
+    width: 100%;
+}
+
+.blatt.aufforderung-blatt .summen .anteil th,
+.blatt.aufforderung-blatt .summen .anteil td {
+    font-size: 18px;
+    padding-top: 8px;
+}
+
+/* Überweisungsdaten als Kasten – Verwendungszweck deutlich, damit die Zahlung zugeordnet werden kann */
+.blatt .ueberweisung {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1.5px solid #333;
+    border-radius: 4px;
+}
+
+.blatt .ueberweisung dt {
+    color: #555;
+}
+
+.blatt .ueberweisung dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.blatt .ueberweisung .verwendungszweck {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+}
+
+.blatt .gruss {
+    margin-bottom: 24px;
+}
+
+@media (max-width: 600px) {
+    .zahlungen {
+        margin: 0 8px 70px; /* unten Platz für die Blätter-Pfeile */
+        padding: 12px;
+    }
+
+    #zahlung-dialog .felder {
+        grid-template-columns: 1fr;
+    }
+
+    /* Schmal: Zellen dürfen umbrechen, sonst schiebt „Kasse (DAK-Gesundheit)“ den Entfernen-Knopf hinaus */
+    .zahlungsliste td,
+    .zahlungsliste th {
+        padding: 6px 3px;
+        font-size: .9rem;
+        overflow-wrap: anywhere;
+    }
+
+    .zahlungsliste .knopf.klein {
+        padding: 4px 6px;
+        font-size: .8rem;
+    }
+
+    .blatt.aufforderung-blatt .summen .anteil th,
+    .blatt.aufforderung-blatt .summen .anteil td {
+        font-size: 13px;
+    }
+
+    .blatt .ueberweisung .verwendungszweck {
+        font-size: 12px;
+    }
 }
 
 /* Drucken: nur das Blatt, ohne Liste, Navigation und Aktionsleiste */
@@ -237,15 +449,22 @@ td.zahlung {
         margin: 0;
     }
 
-    body > *:not(#ansicht),
-    #ansicht > *:not(#blatt-platz) {
+    body > *:not(#ansicht):not(#aufforderung),
+    #ansicht > *:not(#blatt-platz),
+    #aufforderung > *:not(#aufforderung-platz) {
+        display: none !important;
+    }
+
+    /* Vorschau der Zahlungsaufforderung offen: nur sie drucken, nicht die Rechnung darunter */
+    body:has(#aufforderung[open]) #ansicht {
         display: none !important;
     }
 
     /* Der Dialog bleibt im Druck im „top layer“: position wird dort zu absolute, und die
        Browser-Vorgaben (inset: 0, margin: auto) zentrieren ein langes Blatt mit negativem Rand –
        der Kopf läge oberhalb der ersten Seite. Darum alles ausdrücklich zurücksetzen. */
-    #ansicht {
+    #ansicht,
+    #aufforderung {
         position: static;
         inset: 0 auto auto 0;
         margin: 0;
@@ -257,11 +476,13 @@ td.zahlung {
         background: none;
     }
 
-    #ansicht::backdrop {
+    #ansicht::backdrop,
+    #aufforderung::backdrop {
         display: none;
     }
 
-    #ansicht .blatt {
+    #ansicht .blatt,
+    #aufforderung .blatt {
         width: 100%;
         max-width: none;
         margin: 0;

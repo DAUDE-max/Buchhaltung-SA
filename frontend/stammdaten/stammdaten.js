@@ -2,12 +2,12 @@
 // Bearbeiten und Anlegen in Dialogen. Einstellungen öffnet direkt seinen Dialog.
 import * as api from '../assets/js/api.js';
 import { ART, fuelle } from '../assets/js/format.js';
-import * as patient from './patient.js';
+import * as kunde from './kunde.js';
 import * as kostentraeger from './kostentraeger.js';
 import * as steuerregel from './steuerregel.js';
 import * as einstellungen from './einstellungen.js';
 
-const REITER = ['patienten', 'kostentraeger', 'steuerregeln'];
+const REITER = ['kunden', 'kostentraeger', 'steuerregeln'];
 let stamm;
 
 const regelName = (id) => stamm.steuerregeln.find((r) => r.id === id)?.bezeichnung ?? '';
@@ -15,8 +15,8 @@ const ktName = (id) => stamm.kostentraeger.find((k) => k.id === id)?.name ?? '';
 
 // Je Reiter: welche Liste, wonach gesucht wird, wie eine Zeile aussieht, welcher Dialog
 const BEREICHE = {
-    patienten: {
-        eintraege: () => stamm.patienten,
+    kunden: {
+        eintraege: () => stamm.kunden,
         suchtext: (p) => `${p.name} ${p.email} ${p.versichertennr}`,
         werte: (p) => ({
             name: p.name,
@@ -28,7 +28,7 @@ const BEREICHE = {
             zeile.querySelector('[data-feld="steuerregel"]').classList.toggle('leise', !p.steuerregel_id);
             zeile.querySelector('[data-feld="email"]').classList.toggle('fehlt', !p.email);
         },
-        oeffnen: (p) => patient.oeffnen(p, stamm, neuLaden),
+        oeffnen: (p) => kunde.oeffnen(p, stamm, neuLaden),
     },
     kostentraeger: {
         eintraege: () => stamm.kostentraeger,
@@ -46,7 +46,7 @@ const BEREICHE = {
 
 function aktiverReiter() {
     const name = location.hash.slice(1);
-    return REITER.includes(name) ? name : 'patienten';
+    return REITER.includes(name) ? name : 'kunden';
 }
 
 function zeichne() {

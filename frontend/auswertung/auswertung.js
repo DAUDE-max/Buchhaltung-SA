@@ -40,23 +40,20 @@ async function zeige(zeitraum) {
     history.replaceState(null, '', `?zeitraum=${zeitraum}`);
 
     const daten = await api.ust(zeitraum);
-    document.querySelector('.ust tbody').replaceChildren(...daten.zeilen.map((z) => {
-        const zeile = fuelle(vorlage('zeile-vorlage'), {
-            bezeichnung: z.storno ? `Stornos · ${z.bezeichnung}` : z.bezeichnung,
-            zusatz: [`${z.steuersatz} %`, z.hinweis].filter(Boolean).join(', '),
-            rechnungen: z.rechnungen,
-            netto: euro(z.netto_cent),
-            ust: euro(z.ust_cent),
-        });
-        zeile.classList.toggle('storno', z.storno);
-        return zeile;
-    }));
+    // Eine Zeile je Steuersatz + Hinweis wie im Formular der Voranmeldung; Erstattungen sind schon negativ eingerechnet
+    document.querySelector('.ust tbody').replaceChildren(...daten.zeilen.map((z) => fuelle(vorlage('zeile-vorlage'), {
+        bezeichnung: z.bezeichnung,
+        zusatz: [`${z.steuersatz} %`, z.hinweis].filter(Boolean).join(', '),
+        rechnungen: z.rechnungen,
+        netto: euro(z.netto_cent),
+        ust: euro(z.ust_cent),
+    })));
     document.getElementById('summe-netto').textContent = euro(daten.netto_cent);
     document.getElementById('summe-ust').textContent = euro(daten.ust_cent);
     document.getElementById('leer').hidden = daten.zeilen.length > 0;
-    document.getElementById('grundlage').textContent = (daten.versteuerung === 'ist'
-        ? 'Ist-Versteuerung: Es zählen Rechnungen, deren Geld im Zeitraum eingegangen ist (Stornos: die Erstattung).'
-        : 'Soll-Versteuerung: Es zählen Rechnungen mit Rechnungsdatum im Zeitraum.')
+    document.getElementById('grundlage').textContent =
+        'Ist-Versteuerung: Es zählen die Zahlungen, die im Zeitraum eingegangen sind – Teilzahlungen anteilig,'
+        + ' Erstattungen zu Stornos werden abgezogen.'
         + ' Entwürfe zählen nicht. Vorsteuer aus Ausgaben ist nicht enthalten – die Zahllast der Voranmeldung kann deshalb niedriger sein.';
 }
 

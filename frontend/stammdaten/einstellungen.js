@@ -37,11 +37,11 @@ export async function oeffnen(stamm, fertig) {
             }));
         },
         lesen: werteLesen,
-        async speichern({ naechste, begruendung, voranmeldung, versteuerung, ...absender }) {
+        async speichern({ naechste, begruendung, voranmeldung, ...absender }) {
             // Nummer zuerst: Lehnt die API sie ab, bleibt auch der Rest ungespeichert
             if (naechste !== kreis.naechste) await api.nummerSetzen(naechste, begruendung);
             await api.absenderSpeichern(absender);
-            await api.einstellungenSpeichern({ voranmeldung, versteuerung });
+            await api.einstellungenSpeichern({ voranmeldung });
         },
         fertig,
     });

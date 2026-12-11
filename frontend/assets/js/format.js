@@ -6,6 +6,17 @@ const ZAHL = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 export const euro = (cent) => EURO.format(cent / 100);
 export const zahl = (wert) => ZAHL.format(wert);
 
+// Deutsche Eingabe → Zahl. Erlaubt sind nur diese Formen, alles andere ist NaN (wird als Fehler gemeldet):
+//   „35,50“ · „1.234,50“ · „1.234“ (Punkt mit genau drei Ziffern = Tausenderpunkt) · „35.5“ (Dezimalpunkt)
+// So wird „1.234“ nicht still zu 1,23 €, und „1e3“ oder „0x10“ werden nicht angenommen.
+export function zahlAusText(text) {
+    const t = text.trim().replace(/\s/g, '');
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+    if (/^-?\d+(,\d+)?$/.test(t)) return Number(t.replace(',', '.'));
+    if (/^-?\d+\.\d{1,2}$/.test(t)) return Number(t);
+    return NaN;
+}
+
 export function datum(iso) {
     if (!iso) return '';
     const [jahr, monat, tag] = iso.split('-');

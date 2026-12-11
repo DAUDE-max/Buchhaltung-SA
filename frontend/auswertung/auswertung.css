@@ -24,10 +24,6 @@
     background: none;
 }
 
-.ust .storno td {
-    color: var(--leise);
-}
-
 .ust tfoot th,
 .ust tfoot td {
     padding: 14px 12px;

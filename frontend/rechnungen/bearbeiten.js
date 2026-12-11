@@ -1,19 +1,7 @@
 // Formular für neue Rechnungen (/rechnungen/bearbeiten) und Entwürfe (/rechnungen/bearbeiten?id=5)
 import * as api from '../assets/js/api.js';
 import { bestaetigen } from '../assets/js/bestaetigen.js';
-import { euro, vorlage, optionen } from '../assets/js/format.js';
-
-// Deutsche Eingabe → Zahl: „35,50“, „35.50“, „1.234,5“ und „1234“ gehen; Unsinn wird NaN
-// Deutsche Eingabe → Zahl. Erlaubt sind nur diese Formen, alles andere ist NaN (wird als Fehler gemeldet):
-//   „35,50“ · „1.234,50“ · „1.234“ (Punkt mit genau drei Ziffern = Tausenderpunkt) · „35.5“ (Dezimalpunkt)
-// So wird „1.234“ nicht still zu 1,23 €, und „1e3“ oder „0x10“ werden nicht angenommen.
-function zahlAusText(text) {
-    const t = text.trim().replace(/\s/g, '');
-    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
-    if (/^-?\d+(,\d+)?$/.test(t)) return Number(t.replace(',', '.'));
-    if (/^-?\d+\.\d{1,2}$/.test(t)) return Number(t);
-    return NaN;
-}
+import { euro, vorlage, optionen, zahlAusText } from '../assets/js/format.js';
 
 // Mengen mit bis zu 3 Nachkommastellen anzeigen – sonst sähe 0,125 h wie 0,13 h aus, gerechnet wird aber mit 0,125
 const ZAHL = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });
@@ -34,7 +22,7 @@ function vormonat() {
 const id = Number(new URLSearchParams(location.search).get('id')) || null;
 const stamm = await api.stammdaten();
 const [von, bis] = vormonat();
-const neuerEntwurf = { patient_id: null, empfaenger_kt_id: null, typ: 'privat', leistung_von: von, leistung_bis: bis, positionen: [] };
+const neuerEntwurf = { kunde_id: null, empfaenger_kt_id: null, typ: 'privat', leistung_von: von, leistung_bis: bis, positionen: [] };
 let entwurf = neuerEntwurf;
 if (id) {
     try {
@@ -48,7 +36,7 @@ if (id) {
 // Versendete Rechnungen sind gesperrt – direkt zur Ansicht
 if (entwurf.status && entwurf.status !== 'entwurf') location.replace(`/rechnungen#${entwurf.id}`);
 
-let standard = entwurf.patient_id ? await api.steuerregelFuer(entwurf.patient_id) : null;
+let standard = entwurf.kunde_id ? await api.steuerregelFuer(entwurf.kunde_id) : null;
 const zeilen = entwurf.positionen.map((p) => ({ p }));
 
 // ---------- Kopfdaten ----------
@@ -62,23 +50,23 @@ function zeigeKopf() {
     zeigeTitel();
 
     // Inaktive nicht zur Auswahl anbieten – außer sie sind in diesem Entwurf schon gewählt
-    const patienten = stamm.patienten.filter((p) => p.aktiv || p.id === entwurf.patient_id);
-    optionen($('patient'), patienten.map((p) => ({ wert: p.id, text: p.name })), entwurf.patient_id, '– Patient wählen –');
+    const kunden = stamm.kunden.filter((k) => k.aktiv || k.id === entwurf.kunde_id);
+    optionen($('kunde'), kunden.map((k) => ({ wert: k.id, text: k.name })), entwurf.kunde_id, '– Kunde wählen –');
 
     const kassen = stamm.kostentraeger.filter((k) => k.art !== 'selbstzahler' && (k.aktiv || k.id === entwurf.empfaenger_kt_id));
-    optionen($('empfaenger'), kassen.map((k) => ({ wert: k.id, text: k.name })), entwurf.empfaenger_kt_id, 'Patient selbst');
+    optionen($('empfaenger'), kassen.map((k) => ({ wert: k.id, text: k.name })), entwurf.empfaenger_kt_id, 'Kunde selbst');
 
     for (const radio of form.elements.typ) radio.checked = radio.value === entwurf.typ;
     $('von').value = entwurf.leistung_von;
     $('bis').value = entwurf.leistung_bis;
 }
 
-$('patient').onchange = async (e) => {
-    entwurf.patient_id = Number(e.target.value) || null;
-    standard = entwurf.patient_id ? await api.steuerregelFuer(entwurf.patient_id) : null;
+$('kunde').onchange = async (e) => {
+    entwurf.kunde_id = Number(e.target.value) || null;
+    standard = entwurf.kunde_id ? await api.steuerregelFuer(entwurf.kunde_id) : null;
     // Vorschlag: zahlt eine Pflegekasse, geht die Rechnung an sie – als E-Rechnung
-    const patient = stamm.patienten.find((p) => p.id === entwurf.patient_id);
-    const kt = patient && stamm.kostentraeger.find((k) => k.id === patient.kostentraeger_id);
+    const kunde = stamm.kunden.find((k) => k.id === entwurf.kunde_id);
+    const kt = kunde && stamm.kostentraeger.find((k) => k.id === kunde.kostentraeger_id);
     $('empfaenger').value = kt?.art === 'pflegekasse' ? kt.id : '';
     empfaengerGewaehlt();
     for (const { p } of zeilen) if (!p.manuell) regelSetzen(p, standard?.regel);
@@ -112,7 +100,7 @@ function neueZeile() {
 
 function quelleText(p) {
     if (p.manuell) return 'manuell gewählt';
-    if (!standard) return 'erst Patient wählen';
+    if (!standard) return 'erst Kunde wählen';
     // Satz stammt aus einer früheren Einstellung (Stammdaten seitdem geändert)
     if (p.regel_id && p.regel_id !== standard.regel?.id) return 'aus früherer Einstellung';
     return standard.quelle;
@@ -158,7 +146,8 @@ function positionsZeile(z, i) {
         steuerFeld.hidden = false;
         auswahl.hidden = true;
     };
-    const regeln = stamm.steuerregeln.filter((r) => r.aktiv || r.id === p.regel_id);
+    // Von Hand nur 0 % oder 19 % – andere Sätze gibt es nicht (auch nicht aus alten Regeln)
+    const regeln = stamm.steuerregeln.filter((r) => (r.aktiv || r.id === p.regel_id) && api.STEUERSAETZE.includes(r.steuersatz));
     optionen(auswahl, regeln.map((r) => ({ wert: r.id, text: `${r.steuersatz} % · ${r.bezeichnung}` })), p.regel_id,
         p.regel_id ? undefined : '–');
     steuerFeld.onclick = () => {
@@ -237,7 +226,7 @@ function neuBerechnen() {
 // ---------- Automatisch speichern ----------
 
 // Kurz nach jeder Änderung wird gespeichert – Verlassen, Neuladen oder Tab schließen verliert nichts.
-// Ohne Patient wird nichts gespeichert, sonst entstünde schon beim bloßen Öffnen ein leerer Entwurf.
+// Ohne Kunde wird nichts gespeichert, sonst entstünde schon beim bloßen Öffnen ein leerer Entwurf.
 // Ein Entwurf darf unvollständig sein; vollständig geprüft wird erst bei Drucken und Senden.
 let speicherZeitgeber = null;
 
@@ -247,8 +236,8 @@ function zeigeStand(text, ok = false) {
 }
 
 function planeSpeichern() {
-    if (!entwurf.patient_id) {
-        zeigeStand('Wird gespeichert, sobald ein Patient gewählt ist');
+    if (!entwurf.kunde_id) {
+        zeigeStand('Wird gespeichert, sobald ein Kunde gewählt ist');
         return;
     }
     zeigeStand('Ungespeicherte Änderungen …');
@@ -284,7 +273,7 @@ window.addEventListener('pagehide', () => {
 
 function pruefen() {
     const meldungen = [];
-    if (!entwurf.patient_id) meldungen.push('Bitte einen Patienten wählen.');
+    if (!entwurf.kunde_id) meldungen.push('Bitte einen Kunden wählen.');
     if (!entwurf.leistung_von || !entwurf.leistung_bis) meldungen.push('Bitte den Leistungszeitraum angeben.');
     else if (entwurf.leistung_von > entwurf.leistung_bis) meldungen.push('Der Leistungszeitraum endet vor seinem Beginn.');
     if (!zeilen.length) meldungen.push('Bitte mindestens eine Position anlegen.');
@@ -294,8 +283,8 @@ function pruefen() {
         else if (p.menge <= 0) meldungen.push(`Position ${i + 1}: Menge muss größer als 0 sein (Gutschriften laufen über Storno).`);
         if (!Number.isFinite(p.einzelpreis_cent)) meldungen.push(`Position ${i + 1}: Preis fehlt oder ist keine Zahl (z. B. 35,50).`);
         else if (p.einzelpreis_cent <= 0) meldungen.push(`Position ${i + 1}: Preis muss größer als 0 sein.`);
-        // Ohne Patient gibt es noch keine Steuer – dafür reicht die Meldung oben
-        if (!p.regel_id && entwurf.patient_id) meldungen.push(`Position ${i + 1}: Steuer wählen.`);
+        // Ohne Kunde gibt es noch keine Steuer – dafür reicht die Meldung oben
+        if (!p.regel_id && entwurf.kunde_id) meldungen.push(`Position ${i + 1}: Steuer wählen.`);
     });
     zeigeFehler(meldungen);
     return meldungen.length === 0;

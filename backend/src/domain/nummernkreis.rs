@@ -78,11 +78,12 @@ pub fn naechste(jahr: i32, letzte_laufend: u32, von_hand: Option<Nummer>) -> Num
         && n.jahr == jahr
         && n.laufend > letzte_laufend
     {
-        return von_hand.unwrap();
-    }
-    Nummer {
-        jahr: jahr,
-        laufend: letzte_laufend + 1,
+        n
+    } else {
+        Nummer {
+            jahr,
+            laufend: letzte_laufend + 1,
+        }
     }
 }
 
@@ -99,7 +100,7 @@ pub fn pruefe_neue(
     if num.laufend <= letzte_laufend {
         return Err(NummerFehler::SchonVergeben {
             kleinste: Nummer {
-                jahr: jahr,
+                jahr,
                 laufend: letzte_laufend + 1,
             },
         });
@@ -109,7 +110,7 @@ pub fn pruefe_neue(
     if begruendung.trim().is_empty() {
         return Err(NummerFehler::BegruendungFehlt);
     }
-    return Ok(Some(num));
+    Ok(Some(num))
 }
 
 #[cfg(test)]

@@ -3,7 +3,10 @@
 // dieser Funktionen gegen fetch('/api/…') getauscht – die Seiten merken davon nichts.
 // Der Kommentar über jeder Funktion nennt den geplanten Endpunkt.
 
-const SCHLUESSEL = 'buchhaltung-beispieldaten-v4';
+const SCHLUESSEL = 'buchhaltung-beispieldaten-v5';
+
+// Es gibt nur diese beiden Sätze: 0 % (steuerfrei mit Befreiungsgrund) und 19 %
+export const STEUERSAETZE = [0, 19];
 
 // ---------- Beispieldaten ----------
 
@@ -17,34 +20,110 @@ function pos(text, menge, einheit, einzelpreis_cent, regel_id, manuell = false) 
     return { text, menge, einheit, einzelpreis_cent, regel_id, steuersatz: regel.steuersatz, steuerhinweis: regel.hinweis, manuell };
 }
 
+// Zahlung bzw. Aufforderung der Beispieldaten; die ids vergibt beispieldaten() am Ende fortlaufend
+const zahlung = (datum, betrag_cent, von) => ({ datum, betrag_cent, von });
+const aufforderung = (datum, betrag_cent, weg) => ({ datum, betrag_cent, weg });
+
 // Beispielrechnung; monat = Leistungsmonat 'JJJJ-MM'
-function rg(id, nummer, typ, status, datum, monat, patient_id, empfaenger_kt_id, bezahlt_am, positionen) {
+function rg(id, nummer, typ, status, datum, monat, kunde_id, empfaenger_kt_id, positionen, zahlungen = [], aufforderungen = []) {
     const [j, m] = monat.split('-').map(Number);
     const letzter = new Date(j, m, 0).getDate();
     return {
         id, nummer, typ, status, datum, leistung_von: `${monat}-01`, leistung_bis: `${monat}-${letzter}`,
-        patient_id, empfaenger_kt_id, storno_von: null, gesendet_am: nummer ? datum : null, bezahlt_am, positionen,
+        kunde_id, empfaenger_kt_id, storno_von: null, gesendet_am: nummer ? datum : null, positionen, zahlungen, aufforderungen,
     };
 }
 
-// Platzhalter für eine Stornorechnung – wird aus dem Original gebaut (gleiche Positionen, negative Mengen)
-function storno(id, nummer, datum, original_id, bezahlt_am) {
-    return { id, nummer, datum, storno_von_id: original_id, bezahlt_am };
+// Platzhalter für eine Stornorechnung – wird aus dem Original gebaut (gleiche Positionen, negative Mengen).
+// zahlungen = Erstattungen (negativ)
+function storno(id, nummer, datum, original_id, zahlungen = []) {
+    return { id, nummer, datum, storno_von_id: original_id, zahlungen };
 }
 
 function stornoAus(s, alle) {
     const o = alle.find((r) => r.id === s.storno_von_id);
     return {
         ...o, id: s.id, nummer: s.nummer, status: 'gesendet', datum: s.datum, gesendet_am: s.datum,
-        storno_von: o.nummer, bezahlt_am: s.bezahlt_am,
+        storno_von: o.nummer, zahlungen: s.zahlungen, aufforderungen: [],
         positionen: o.positionen.map((p) => ({ ...p, menge: -p.menge })),
     };
 }
 
 function beispieldaten() {
+    const rechnungen = [
+        // --- Q3: versendet und bezahlt ---
+        // Kasse zahlt alles: unter dem Entlastungsbetrag (131 € im Monat)
+        rg(1, '2026-0031', 'erechnung', 'gesendet', '2026-07-08', '2026-06', 1, 1,
+            [pos('Alltagsbegleitung', 3, 'h', 3500, 1), pos('Fahrtkosten', 20, 'km', 30, 1)],
+            [zahlung('2026-07-21', 11100, 'kasse')]),
+        // Selbstzahler mit 19 % – auch die Fahrtkosten
+        rg(2, '2026-0032', 'privat', 'gesendet', '2026-08-05', '2026-07', 2, null,
+            [pos('Alltagsbegleitung', 6, 'h', 3000, 2), pos('Fahrtkosten', 30, 'km', 30, 2)],
+            [zahlung('2026-08-14', 22491, 'kunde')]),
+        rg(3, '2026-0033', 'privat', 'gesendet', '2026-09-03', '2026-08', 6, null,
+            [pos('Hauswirtschaftliche Unterstützung', 5, 'h', 3200, 2)],
+            [zahlung('2026-09-12', 19040, 'kunde')]),
+        // Kasse zahlt nur den Entlastungsbetrag, Kunde nach Aufforderung den Rest – beides erst im Oktober:
+        // zählt bei Ist-Versteuerung in Q4, obwohl die Rechnung aus Q3 ist
+        rg(4, '2026-0034', 'erechnung', 'gesendet', '2026-09-04', '2026-08', 7, 1,
+            [pos('Alltagsbegleitung', 4, 'h', 3500, 1), pos('Fahrtkosten', 15, 'km', 30, 1)],
+            [zahlung('2026-10-02', 13100, 'kasse'), zahlung('2026-10-20', 1350, 'kunde')],
+            [aufforderung('2026-10-06', 1350, 'email')]),
+        // --- Q4: bezahlt ---
+        rg(5, '2026-0035', 'erechnung', 'gesendet', '2026-10-06', '2026-09', 1, 1,
+            [pos('Alltagsbegleitung', 3.5, 'h', 3500, 1), pos('Fahrtkosten', 22, 'km', 30, 1)],
+            [zahlung('2026-10-20', 12910, 'kasse')]),
+        // Becker zahlt trotz AOK selbst 19 % (abweichende Regel beim Kunden)
+        rg(6, '2026-0036', 'privat', 'gesendet', '2026-10-07', '2026-09', 4, null,
+            [pos('Begleitung zu Arztterminen', 3, 'h', 3200, 2), pos('Fahrtkosten', 18, 'km', 30, 2)],
+            [zahlung('2026-10-15', 12067, 'kunde')]),
+        // bezahlt, später storniert – die Erstattung (2026-0043) steht noch aus
+        rg(7, '2026-0037', 'privat', 'storniert', '2026-10-09', '2026-09', 6, null,
+            [pos('Hauswirtschaftliche Unterstützung', 4, 'h', 3200, 2)],
+            [zahlung('2026-10-30', 15232, 'kunde')]),
+        // --- Q4: offen ---
+        // Selbstzahler hat 100 € angezahlt, Rest offen und seit über 14 Tagen → in der Übersicht markiert.
+        // Die Anzahlung zählt anteilig (Netto und 19 % USt) im Dezember.
+        rg(8, '2026-0038', 'privat', 'gesendet', '2026-11-03', '2026-10', 2, null,
+            [pos('Alltagsbegleitung', 6, 'h', 3000, 2), pos('Fahrtkosten', 20, 'km', 30, 2)],
+            [zahlung('2026-12-05', 10000, 'kunde')]),
+        // nie bezahlt, storniert durch 2026-0041 – hier fließt kein Geld
+        rg(9, '2026-0039', 'privat', 'storniert', '2026-11-05', '2026-10', 2, null,
+            [pos('Alltagsbegleitung', 4, 'h', 3000, 2)]),
+        // Kasse hat den Entlastungsbetrag gezahlt, Aufforderung über den Rest ist per Mail raus, Kunde zahlt noch nicht
+        rg(10, '2026-0040', 'erechnung', 'gesendet', '2026-11-10', '2026-10', 1, 1,
+            [pos('Alltagsbegleitung', 4, 'h', 3500, 1), pos('Fahrtkosten', 24, 'km', 30, 1)],
+            [zahlung('2026-11-27', 13100, 'kasse')],
+            [aufforderung('2026-12-02', 1620, 'email')]),
+        storno(11, '2026-0041', '2026-11-12', 9),
+        // DAK hat nur teilweise gezahlt, noch keine Aufforderung. Schneider hat keine E-Mail → Aufforderung per Druck
+        rg(12, '2026-0042', 'erechnung', 'gesendet', '2026-11-20', '2026-10', 3, 2,
+            [pos('Alltagsbegleitung', 5, 'h', 3500, 1), pos('Fahrtkosten', 42, 'km', 30, 1)],
+            [zahlung('2026-12-08', 13100, 'kasse')]),
+        // Storno einer bezahlten Rechnung → „Erstattung offen“ über den gezahlten Betrag
+        storno(13, '2026-0043', '2026-11-27', 7),
+        // ganz neu und noch unbezahlt
+        rg(14, '2026-0044', 'privat', 'gesendet', '2026-12-01', '2026-11', 6, null,
+            [pos('Hauswirtschaftliche Unterstützung', 4, 'h', 3200, 2)]),
+        // --- Entwürfe ---
+        rg(15, null, 'privat', 'entwurf', '2026-12-03', '2026-11', 4, null,
+            [pos('Begleitung zum Friseur', 2, 'h', 3200, 2)]),
+        rg(16, null, 'erechnung', 'entwurf', '2026-12-05', '2026-11', 7, 1,
+            [pos('Alltagsbegleitung', 3, 'h', 3500, 1), pos('Fahrtkosten', 16, 'km', 30, 1)]),
+        rg(17, null, 'erechnung', 'entwurf', '2026-12-10', '2026-11', 3, 2,
+            [pos('Alltagsbegleitung', 4, 'h', 3500, 1)]),
+    ].map((r, _, alle) => (r.storno_von_id ? stornoAus(r, alle) : r));
+
+    // Zahlungen und Aufforderungen bekommen wie in der DB fortlaufende ids über alle Rechnungen
+    let zid = 0;
+    let aid = 0;
+    for (const r of rechnungen) {
+        r.zahlungen = r.zahlungen.map((z) => ({ id: ++zid, ...z }));
+        r.aufforderungen = r.aufforderungen.map((a) => ({ id: ++aid, ...a }));
+    }
+
     return {
-        // versteuerung: 'ist' = USt fällig bei Zahlungseingang, 'soll' = bei Rechnungsdatum
-        einstellungen: { voranmeldung: 'quartal', versteuerung: 'ist' },
+        einstellungen: { voranmeldung: 'quartal' },
         // naechste: von Hand gesetzte nächste Nummer (null = automatisch), protokoll: jede Änderung
         nummernkreis: { naechste: null, protokoll: [] },
         absender: {
@@ -58,59 +137,19 @@ function beispieldaten() {
             { id: 2, name: 'DAK-Gesundheit', art: 'pflegekasse', ik_nummer: '101560000', anschrift: 'Nagelsweg 27–31\n20097 Hamburg', email: 'rechnungen@dak-beispiel.de', steuerregel_id: 1, aktiv: true },
             { id: 3, name: 'Selbstzahler', art: 'selbstzahler', ik_nummer: '', anschrift: '', email: '', steuerregel_id: 2, aktiv: true },
         ],
-        patienten: [
+        kunden: [
             { id: 1, name: 'Huber, Anna', anschrift: 'Lindenweg 4\n85049 Ingolstadt', email: 'anna.huber@example.de', versichertennr: 'A123456789', kostentraeger_id: 1, steuerregel_id: null, aktiv: true },
             { id: 2, name: 'Maier, Karl', anschrift: 'Am Bach 12\n85051 Ingolstadt', email: 'k.maier@example.de', versichertennr: '', kostentraeger_id: 3, steuerregel_id: null, aktiv: true },
+            // ohne E-Mail: Zahlungsaufforderungen gehen per Druck
             { id: 3, name: 'Schneider, Erna', anschrift: 'Rosenstraße 8\n85055 Ingolstadt', email: '', versichertennr: 'D987654321', kostentraeger_id: 2, steuerregel_id: null, aktiv: true },
             { id: 4, name: 'Becker, Helga', anschrift: 'Gartenstraße 3\n85049 Ingolstadt', email: 'helga.becker@example.de', versichertennr: 'A555444333', kostentraeger_id: 1, steuerregel_id: 2, aktiv: true },
             { id: 5, name: 'Wagner, Josef', anschrift: 'Feldweg 9\n85053 Ingolstadt', email: 'j.wagner@example.de', versichertennr: '', kostentraeger_id: 3, steuerregel_id: null, aktiv: false },
             { id: 6, name: 'Fischer, Gerda', anschrift: 'Schulstraße 15\n85049 Ingolstadt', email: 'gerda.fischer@example.de', versichertennr: '', kostentraeger_id: 3, steuerregel_id: null, aktiv: true },
             { id: 7, name: 'Weber, Hans', anschrift: 'Donaustraße 22\n85051 Ingolstadt', email: 'h.weber@example.de', versichertennr: 'A777888999', kostentraeger_id: 1, steuerregel_id: null, aktiv: true },
         ],
-        // Zwei Quartale, damit Auswertung und Übersicht etwas zeigen. Heute = Ende November 2026.
-        // Regel 1 = 0 % (Entlastungsleistung), Regel 2 = 19 % (Selbstzahler)
-        rechnungen: [
-            // --- Q3: versendet und bezahlt ---
-            rg(1, '2026-0031', 'erechnung', 'gesendet', '2026-07-08', '2026-06', 1, 1, '2026-07-21',
-                [pos('Alltagsbegleitung', 10, 'h', 3500, 1)]),
-            rg(2, '2026-0032', 'privat', 'gesendet', '2026-08-05', '2026-07', 2, null, '2026-08-14',
-                [pos('Alltagsbegleitung', 6, 'h', 3000, 2), pos('Fahrtkosten', 30, 'km', 30, 2)]),
-            rg(3, '2026-0033', 'privat', 'gesendet', '2026-09-03', '2026-08', 6, null, '2026-09-12',
-                [pos('Hauswirtschaftliche Unterstützung', 5, 'h', 3200, 2)]),
-            // Rechnung aus Q3, Geld kam erst im Oktober: zählt bei Ist-Versteuerung in Q4
-            rg(4, '2026-0034', 'erechnung', 'gesendet', '2026-09-04', '2026-08', 7, 1, '2026-10-02',
-                [pos('Alltagsbegleitung', 8, 'h', 3500, 1)]),
-            // --- Q4: bezahlt ---
-            rg(5, '2026-0035', 'erechnung', 'gesendet', '2026-10-06', '2026-09', 1, 1, '2026-10-20',
-                [pos('Alltagsbegleitung', 12, 'h', 3500, 1), pos('Begleitung zu Arztterminen', 2, 'h', 3500, 1)]),
-            // Becker zahlt trotz AOK selbst 19 % (abweichende Regel beim Patienten)
-            rg(6, '2026-0036', 'privat', 'gesendet', '2026-10-07', '2026-09', 4, null, '2026-10-15',
-                [pos('Begleitung zu Arztterminen', 3, 'h', 3200, 2)]),
-            // bezahlt, später storniert – die Erstattung (2026-0044) steht noch aus
-            rg(7, '2026-0037', 'privat', 'storniert', '2026-10-09', '2026-09', 6, null, '2026-10-30',
-                [pos('Hauswirtschaftliche Unterstützung', 4, 'h', 3200, 2)]),
-            // --- Q4: offen ---
-            // seit über 14 Tagen offen → in der Übersicht markiert
-            rg(8, '2026-0038', 'privat', 'gesendet', '2026-11-03', '2026-10', 2, null, null,
-                [pos('Alltagsbegleitung', 6, 'h', 3000, 2), pos('Fahrtkosten', 20, 'km', 30, 2)]),
-            // nie bezahlt, storniert durch 2026-0041 – hier fließt kein Geld
-            rg(9, '2026-0039', 'privat', 'storniert', '2026-11-05', '2026-10', 2, null, null,
-                [pos('Alltagsbegleitung', 4, 'h', 3000, 2)]),
-            rg(10, '2026-0040', 'erechnung', 'gesendet', '2026-11-10', '2026-10', 1, 1, '2026-11-20',
-                [pos('Alltagsbegleitung', 8, 'h', 3500, 1), pos('Hauswirtschaftliche Unterstützung', 4, 'h', 3500, 1)]),
-            storno(11, '2026-0041', '2026-11-12', 9, null),
-            rg(12, '2026-0042', 'privat', 'gesendet', '2026-11-25', '2026-11', 6, null, null,
-                [pos('Hauswirtschaftliche Unterstützung', 4, 'h', 3200, 2)]),
-            rg(13, '2026-0043', 'erechnung', 'gesendet', '2026-11-26', '2026-11', 3, 2, null,
-                [pos('Alltagsbegleitung', 6, 'h', 3500, 1), pos('Fahrtkosten', 42, 'km', 30, 1)]),
-            // Storno einer bezahlten Rechnung → „Erstattung offen“
-            storno(14, '2026-0044', '2026-11-27', 7, null),
-            // --- Entwürfe ---
-            rg(15, null, 'privat', 'entwurf', '2026-11-27', '2026-11', 4, null, null,
-                [pos('Begleitung zum Friseur', 2, 'h', 3200, 2)]),
-            rg(16, null, 'erechnung', 'entwurf', '2026-11-28', '2026-11', 7, 1, null,
-                [pos('Alltagsbegleitung', 8, 'h', 3500, 1)]),
-        ].map((r, _, alle) => (r.storno_von_id ? stornoAus(r, alle) : r)),
+        // Zwei Quartale, damit Auswertung und Übersicht etwas zeigen. Heute = 11.12.2026.
+        // Regel 1 = 0 % (Entlastungsleistung, Fahrtkosten als Nebenleistung ebenso), Regel 2 = 19 % (Selbstzahler)
+        rechnungen,
     };
 }
 
@@ -163,14 +202,15 @@ export async function beispieldatenZuruecksetzen() {
 
 // GET /api/stammdaten
 export async function stammdaten() {
-    const { absender, einstellungen, steuerregeln, kostentraeger, patienten } = speicher;
-    return kopie({ absender, einstellungen, steuerregeln, kostentraeger, patienten });
+    const { absender, einstellungen, steuerregeln, kostentraeger, kunden } = speicher;
+    return kopie({ absender, einstellungen, steuerregeln, kostentraeger, kunden });
 }
 
-const LISTEN = { patient: 'patienten', kostentraeger: 'kostentraeger', steuerregel: 'steuerregeln' };
+const LISTEN = { kunde: 'kunden', kostentraeger: 'kostentraeger', steuerregel: 'steuerregeln' };
 
 // POST /api/{typ} (neu) bzw. PUT /api/{typ}/{id}
 export async function stammSpeichern(typ, eintrag) {
+    if (typ === 'steuerregel' && !STEUERSAETZE.includes(eintrag.steuersatz)) throw new Error('Steuersatz muss 0 oder 19 % sein');
     const liste = speicher[LISTEN[typ]];
     if (eintrag.id) {
         const i = liste.findIndex((x) => x.id === eintrag.id);
@@ -203,16 +243,16 @@ export async function einstellungenSpeichern(einstellungen) {
     sichern();
 }
 
-// Kaskade: eigene Regel des Patienten, sonst Standardregel seines Kostenträgers
-// GET /api/patienten/{id}/steuerregel
-export async function steuerregelFuer(patient_id) {
-    const patient = speicher.patienten.find((p) => p.id === patient_id);
-    if (!patient) return null;
-    const kt = speicher.kostentraeger.find((k) => k.id === patient.kostentraeger_id);
-    const regel_id = patient.steuerregel_id ?? kt.steuerregel_id;
+// Kaskade: eigene Regel des Kunden, sonst Standardregel seines Kostenträgers
+// GET /api/kunden/{id}/steuerregel
+export async function steuerregelFuer(kunde_id) {
+    const kunde = speicher.kunden.find((k) => k.id === kunde_id);
+    if (!kunde) return null;
+    const kt = speicher.kostentraeger.find((k) => k.id === kunde.kostentraeger_id);
+    const regel_id = kunde.steuerregel_id ?? kt.steuerregel_id;
     return {
         regel: kopie(speicher.steuerregeln.find((r) => r.id === regel_id)),
-        quelle: patient.steuerregel_id ? 'aus Patient' : `aus Kostenträger ${kt.name}`,
+        quelle: kunde.steuerregel_id ? 'aus Kunde' : `aus Kostenträger ${kt.name}`,
     };
 }
 
@@ -221,15 +261,14 @@ export function empfaengerVon(rechnung, stamm = speicher) {
         const kt = stamm.kostentraeger.find((k) => k.id === rechnung.empfaenger_kt_id);
         return { name: kt.name, anschrift: kt.anschrift, email: kt.email, ist_kasse: true };
     }
-    const p = stamm.patienten.find((x) => x.id === rechnung.patient_id);
-    return { name: p.name, anschrift: p.anschrift, email: p.email, ist_kasse: false };
+    const k = stamm.kunden.find((x) => x.id === rechnung.kunde_id);
+    return { name: k.name, anschrift: k.anschrift, email: k.email, ist_kasse: false };
 }
 
 // ---------- Berechnung ----------
 
 // Einzige Stelle, an der gerechnet wird (später domain/berechnung.rs). Alles in Cent.
-// POST /api/berechnen
-export async function berechnen(positionen) {
+function rechne(positionen) {
     const zeilen = positionen.map((p) => ({ ...p, netto_cent: runden(Number(p.menge) * p.einzelpreis_cent) }));
     const gruppen = new Map();
     for (const z of zeilen) {
@@ -244,31 +283,48 @@ export async function berechnen(positionen) {
     return { zeilen, gruppen: liste, netto_cent, ust_cent, brutto_cent: netto_cent + ust_cent };
 }
 
+// POST /api/berechnen
+export async function berechnen(positionen) {
+    return rechne(positionen);
+}
+
 // ---------- Rechnungen ----------
+
+const summeZahlungen = (r) => r.zahlungen.reduce((s, z) => s + z.betrag_cent, 0);
+
+// Abgeleitete Felder jeder Rechnung in der API-Antwort (ARCHITEKTUR.md §8).
+// „Bezahlt“ ist kein Status, sondern folgt aus den Zahlungen.
+function zahlungsstand(r) {
+    const brutto_cent = rechne(r.positionen).brutto_cent;
+    const original = r.storno_von ? speicher.rechnungen.find((x) => x.nummer === r.storno_von) : null;
+    // Storno: erstattet wird nur, was aufs Original tatsächlich gezahlt wurde
+    const original_bezahlt_cent = original ? summeZahlungen(original) : null;
+    const soll_cent = original ? 0 - original_bezahlt_cent : brutto_cent; // 0 − x statt −x: kein −0 bei 0
+    const bezahlt_cent = summeZahlungen(r);
+    const rest_cent = soll_cent - bezahlt_cent;
+    return { brutto_cent, soll_cent, bezahlt_cent, rest_cent, offen: r.status === 'gesendet' && rest_cent !== 0, original_bezahlt_cent };
+}
+
+function mitAbgeleitet(r) {
+    const kunde = speicher.kunden.find((k) => k.id === r.kunde_id);
+    const storno = r.nummer ? speicher.rechnungen.find((x) => x.storno_von === r.nummer) : null;
+    return {
+        ...kopie(r),
+        empfaenger: empfaengerVon(r).name,
+        kunde: kunde.name,
+        storniert_durch: storno?.nummer ?? null,
+        ...zahlungsstand(r),
+    };
+}
 
 // GET /api/rechnungen
 export async function rechnungen() {
-    const liste = [];
-    for (const r of speicher.rechnungen) {
-        const summe = await berechnen(r.positionen);
-        const patient = speicher.patienten.find((p) => p.id === r.patient_id);
-        liste.push({ ...kopie(r), empfaenger: empfaengerVon(r).name, patient: patient.name, brutto_cent: summe.brutto_cent, offen: istOffen(r) });
-    }
-    return liste;
+    return speicher.rechnungen.map(mitAbgeleitet);
 }
 
 // GET /api/rechnungen/{id}
 export async function rechnung(id) {
-    const r = finde(speicher.rechnungen, id, 'Rechnung');
-    const storno = speicher.rechnungen.find((x) => x.storno_von === r.nummer && r.nummer);
-    const original = r.storno_von ? speicher.rechnungen.find((x) => x.nummer === r.storno_von) : null;
-    return {
-        ...kopie(r),
-        offen: istOffen(r),
-        storniert_durch: storno?.nummer ?? null,
-        // Storno einer nie bezahlten Rechnung: es fließt kein Geld (anderer Text auf dem Blatt)
-        original_bezahlt: original ? Boolean(original.bezahlt_am) : null,
-    };
+    return mitAbgeleitet(finde(speicher.rechnungen, id, 'Rechnung'));
 }
 
 // ---------- Nummernkreis ----------
@@ -336,12 +392,13 @@ export async function nummerSetzen(nummer, begruendung) {
 // ---------- Rechnungen schreiben ----------
 
 // POST /api/rechnungen (neu) bzw. PUT /api/rechnungen/{id}
-// Nur diese Felder darf ein Entwurf ändern. Status, Nummer, Datum und Zahlung setzen allein
-// senden(), stornieren() und bezahltSetzen() – sonst ließe sich die Bestätigung umgehen.
-const ENTWURF_FELDER = ['typ', 'patient_id', 'empfaenger_kt_id', 'leistung_von', 'leistung_bis', 'positionen'];
+// Nur diese Felder darf ein Entwurf ändern. Status, Nummer, Datum und Zahlungen setzen allein
+// senden(), stornieren() und zahlungErfassen() – sonst ließe sich die Bestätigung umgehen.
+const ENTWURF_FELDER = ['typ', 'kunde_id', 'empfaenger_kt_id', 'leistung_von', 'leistung_bis', 'positionen'];
 const nurEntwurfFelder = (e) => Object.fromEntries(ENTWURF_FELDER.filter((f) => f in e).map((f) => [f, kopie(e[f])]));
 
 export async function speichern(entwurf) {
+    if (entwurf.positionen?.some((p) => !STEUERSAETZE.includes(p.steuersatz))) throw new Error('Steuersatz muss 0 oder 19 % sein');
     if (entwurf.id) {
         const r = finde(speicher.rechnungen, entwurf.id, 'Rechnung');
         if (r.status !== 'entwurf') throw new Error('Bereits versendet – nicht mehr änderbar');
@@ -349,7 +406,10 @@ export async function speichern(entwurf) {
         sichern();
         return r.id;
     }
-    const neu = { ...nurEntwurfFelder(entwurf), id: naechsteId(speicher.rechnungen), nummer: null, status: 'entwurf', datum: heute(), storno_von: null, gesendet_am: null, bezahlt_am: null };
+    const neu = {
+        ...nurEntwurfFelder(entwurf), id: naechsteId(speicher.rechnungen), nummer: null, status: 'entwurf', datum: heute(),
+        storno_von: null, gesendet_am: null, zahlungen: [], aufforderungen: [],
+    };
     speicher.rechnungen.push(neu);
     sichern();
     return neu.id;
@@ -379,6 +439,7 @@ export async function senden(id, bestaetigung) {
 }
 
 // POST /api/rechnungen/{id}/storno  { bestaetigung } → id der Stornorechnung
+// Die Stornorechnung übernimmt keine Zahlungen: Ihr Soll ist minus das, was aufs Original gezahlt wurde.
 export async function stornieren(id, bestaetigung) {
     const r = finde(speicher.rechnungen, id, 'Rechnung');
     if (r.status !== 'gesendet' || r.storno_von) throw new Error('Diese Rechnung kann nicht storniert werden');
@@ -391,7 +452,8 @@ export async function stornieren(id, bestaetigung) {
         datum: heute(),
         gesendet_am: heute(),
         storno_von: r.nummer,
-        bezahlt_am: null,
+        zahlungen: [],
+        aufforderungen: [],
         positionen: r.positionen.map((p) => ({ ...p, menge: -p.menge })),
     };
     r.status = 'storniert';
@@ -400,27 +462,70 @@ export async function stornieren(id, bestaetigung) {
     return storno.id;
 }
 
-// ---------- Zahlungseingang ----------
+// ---------- Zahlungen ----------
 
-// Wartet die Rechnung auf Geld (bzw. eine Stornorechnung auf die Erstattung)?
-// Stornos unbezahlter Rechnungen gleichen nur aus – dort fließt nie Geld.
-function istOffen(r) {
-    if (r.status !== 'gesendet' || r.bezahlt_am) return false;
-    if (!r.storno_von) return true;
-    const original = speicher.rechnungen.find((x) => x.nummer === r.storno_von);
-    return Boolean(original?.bezahlt_am);
+// ids über alle Rechnungen eindeutig, wie in der DB-Tabelle
+const naechsteZahlungsId = () => naechsteId(speicher.rechnungen.flatMap((r) => r.zahlungen));
+
+// Vorschlag für die nächste Zahlung (Dialog und Ein-Klick-Knopf „Bezahlt?“): der ganze Rest, heute.
+// Geht die Rechnung an eine Kasse und hat die noch nichts gezahlt, kommt das Geld von ihr – sonst vom Kunden.
+// rechnung = Antwort von rechnung()/rechnungen() (mit rest_cent). Reine Hilfsfunktion ohne Server.
+export function zahlungsVorschlag(rechnung) {
+    const kasseOffen = Boolean(rechnung.empfaenger_kt_id) && !rechnung.zahlungen.some((z) => z.von === 'kasse');
+    return { datum: heute(), betrag_cent: rechnung.rest_cent, von: kasseOffen ? 'kasse' : 'kunde' };
 }
 
-// Ein Klick, keine Rückfrage – rückgängig machen geht mit bezahlt = false
-// POST /api/rechnungen/{id}/bezahlt  { bezahlt }
-export async function bezahltSetzen(id, bezahlt) {
+// Ohne Rückfrage – zurücknehmen geht mit zahlungLoeschen(). Bei Stornos ist der Betrag negativ (Erstattung).
+// Prüfreihenfolge und Texte gelten wörtlich auch fürs Backend.
+// POST /api/rechnungen/{id}/zahlungen  { datum, betrag_cent, von } → { id }
+export async function zahlungErfassen(id, { datum, betrag_cent, von }) {
     const r = finde(speicher.rechnungen, id, 'Rechnung');
-    if (bezahlt && !istOffen(r)) throw new Error('Diese Rechnung wartet auf keine Zahlung');
-    if (!bezahlt && !r.bezahlt_am) return;
-    // Zahlung eines stornierten Originals nicht mehr zurücknehmen – davon hängt die offene Erstattung ab
-    if (!bezahlt && r.status !== 'gesendet') throw new Error('Rechnung ist storniert – Zahlung bleibt erfasst');
-    r.bezahlt_am = bezahlt ? heute() : null;
+    if (r.status === 'entwurf') throw new Error('Noch nicht versendet');
+    if (r.status === 'storniert') throw new Error('Rechnung ist storniert');
+    const { rest_cent } = zahlungsstand(r);
+    if (rest_cent === 0) throw new Error('Diese Rechnung wartet auf keine Zahlung');
+    if (!Number.isInteger(betrag_cent) || betrag_cent === 0) throw new Error('Betrag angeben');
+    // Gleiches Vorzeichen wie der Rest und nicht mehr: keine Überzahlung, keine Erstattung auf eine Forderung
+    if (Math.sign(betrag_cent) !== Math.sign(rest_cent) || Math.abs(betrag_cent) > Math.abs(rest_cent)) {
+        throw new Error('Betrag ist höher als der offene Rest');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum ?? '')) throw new Error('Datum angeben');
+    if (datum > heute()) throw new Error('Das Datum liegt in der Zukunft');
+    if (von !== 'kasse' && von !== 'kunde') throw new Error('Zahler muss kasse oder kunde sein');
+    const zahlung = { id: naechsteZahlungsId(), datum, betrag_cent, von };
+    r.zahlungen.push(zahlung);
     sichern();
+    return { id: zahlung.id };
+}
+
+// Nur solange die Rechnung versendet ist: Beim stornierten Original hängt die Erstattung an den Zahlungen
+// DELETE /api/rechnungen/{id}/zahlungen/{zid}
+export async function zahlungLoeschen(id, zahlungId) {
+    const r = finde(speicher.rechnungen, id, 'Rechnung');
+    if (r.status !== 'gesendet') throw new Error('Rechnung ist storniert – Zahlungen bleiben erfasst');
+    if (!r.zahlungen.some((z) => z.id === zahlungId)) throw new Error('Zahlung nicht gefunden');
+    r.zahlungen = r.zahlungen.filter((z) => z.id !== zahlungId);
+    sichern();
+}
+
+// Zahlungsaufforderung über den Rest an den Kunden (Kasse hat ihren Teil gezahlt, der Rest bleibt beim Kunden).
+// Per Mail, wenn der Kunde eine Adresse hat, sonst zum Ausdrucken. Mehrfach möglich (Erinnerung).
+// Das Backend erzeugt dabei das Blatt als PDF und archiviert es (DOKUMENT.art = 'aufforderung').
+// POST /api/rechnungen/{id}/aufforderung → { weg }
+export async function aufforderungSenden(id) {
+    const r = finde(speicher.rechnungen, id, 'Rechnung');
+    if (r.status === 'entwurf') throw new Error('Noch nicht versendet');
+    if (r.status === 'storniert') throw new Error('Rechnung ist storniert');
+    if (!r.empfaenger_kt_id) throw new Error('Nur bei Rechnungen an einen Kostenträger');
+    if (!r.zahlungen.some((z) => z.von === 'kasse')) throw new Error('Erst die Zahlung der Kasse erfassen');
+    const { rest_cent } = zahlungsstand(r);
+    if (rest_cent <= 0) throw new Error('Kein Rest offen');
+    const kunde = finde(speicher.kunden, r.kunde_id, 'Kunde');
+    const weg = kunde.email ? 'email' : 'druck';
+    const neueId = naechsteId(speicher.rechnungen.flatMap((x) => x.aufforderungen));
+    r.aufforderungen.push({ id: neueId, datum: heute(), betrag_cent: rest_cent, weg });
+    sichern();
+    return { weg };
 }
 
 // ---------- Auswertung ----------
@@ -443,36 +548,38 @@ export function zeitraumGrenzen(zeitraum) {
     return [`${jahr}-${String(von).padStart(2, '0')}-01`, `${jahr}-${String(bis).padStart(2, '0')}-${letzterTag}`];
 }
 
-// Ist-Versteuerung: Es zählt der Zahlungseingang (Stornos: die Erstattung).
-// Soll-Versteuerung: Es zählt das Rechnungsdatum (Stornos: ihr eigenes Datum).
+// Ist-Versteuerung: Jede Zahlung zählt im Zeitraum ihres Datums, anteilig auf die Steuergruppen der Rechnung
+// verteilt (Zahlung ÷ Brutto). Erstattungen zu Stornos sind negativ und mindern dieselbe Zeile.
+// Unbezahlte Rechnungen zählen nicht – egal, wann sie geschrieben wurden.
 // GET /api/ust?zeitraum=2026-Q4
 export async function ust(zeitraum) {
     const [von, bis] = zeitraumGrenzen(zeitraum);
-    const ist = speicher.einstellungen.versteuerung === 'ist';
     const zeilen = new Map();
     for (const r of speicher.rechnungen) {
-        const stichtag = ist ? r.bezahlt_am : r.nummer && r.datum;
-        if (!stichtag || stichtag < von || stichtag > bis) continue;
-        const summe = await berechnen(r.positionen);
+        const zahlungen = r.zahlungen.filter((z) => z.datum >= von && z.datum <= bis);
+        if (!zahlungen.length) continue;
+        const summe = rechne(r.positionen);
+        if (summe.brutto_cent === 0) continue; // nichts zu verteilen (und keine Division durch 0)
         for (const g of summe.gruppen) {
-            const storno = Boolean(r.storno_von);
-            // Gruppiert nach Satz + Hinweis wie auf der Rechnung, NICHT nach Regel: eine von Hand auf 7 % gesetzte
-            // Position unter einer 19-%-Regel muss in der 7-%-Zeile landen (die Voranmeldung fragt nach Sätzen)
-            const schluessel = `${storno}|${g.steuersatz}|${g.hinweis}`;
+            // Gruppiert nach Satz + Hinweis wie auf der Rechnung, NICHT nach Regel: eine von Hand auf 0 % gesetzte
+            // Position unter einer 19-%-Regel muss in der 0-%-Zeile landen (die Voranmeldung fragt nach Sätzen)
+            const schluessel = `${g.steuersatz}|${g.hinweis}`;
             const regel = speicher.steuerregeln.find((x) => x.id === g.regel_id && x.steuersatz === g.steuersatz);
-            const z = zeilen.get(schluessel) ?? { storno, bezeichnung: regel?.bezeichnung ?? `${g.steuersatz} %`, steuersatz: g.steuersatz, hinweis: g.hinweis, rechnungen: new Set(), netto_cent: 0, ust_cent: 0 };
+            const z = zeilen.get(schluessel) ?? { bezeichnung: regel?.bezeichnung ?? `${g.steuersatz} %`, steuersatz: g.steuersatz, hinweis: g.hinweis, rechnungen: new Set(), netto_cent: 0, ust_cent: 0 };
             z.rechnungen.add(r.id);
-            z.netto_cent += g.netto_cent;
-            z.ust_cent += g.ust_cent;
+            // Je Zahlung und Gruppe einzeln runden (symmetrisch) – so rechnet auch das Backend
+            for (const zahlung of zahlungen) {
+                z.netto_cent += runden((g.netto_cent * zahlung.betrag_cent) / summe.brutto_cent);
+                z.ust_cent += runden((g.ust_cent * zahlung.betrag_cent) / summe.brutto_cent);
+            }
             zeilen.set(schluessel, z);
         }
     }
     const liste = [...zeilen.values()]
         .map((z) => ({ ...z, rechnungen: z.rechnungen.size }))
-        .sort((a, b) => a.storno - b.storno || a.steuersatz - b.steuersatz);
+        .sort((a, b) => a.steuersatz - b.steuersatz || a.hinweis.localeCompare(b.hinweis, 'de'));
     return {
         zeitraum, von, bis,
-        versteuerung: speicher.einstellungen.versteuerung,
         zeilen: liste,
         netto_cent: liste.reduce((s, z) => s + z.netto_cent, 0),
         ust_cent: liste.reduce((s, z) => s + z.ust_cent, 0),
@@ -480,6 +587,8 @@ export async function ust(zeitraum) {
 }
 
 // ---------- Übersicht ----------
+
+const isoDatum = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // GET /api/uebersicht
 export async function uebersicht() {
@@ -501,18 +610,19 @@ export async function uebersicht() {
     const laufend = zeitraumVon(jetzt);
     const vorher = zeitraumVon(new Date(Number(zeitraumGrenzen(laufend)[0].slice(0, 4)), Number(zeitraumGrenzen(laufend)[0].slice(5, 7)) - 2, 1));
     const zeitraum = heute() <= fristVon(vorher) ? vorher : laufend;
-    // Offene Rechnungen: älteste zuerst, nach 14 Tagen überfällig
+    // Offene Rechnungen: älteste zuerst. Überfällig 14 Tage nach Rechnungsdatum – ist eine Zahlungsaufforderung
+    // raus, 14 Tage nach der letzten (dort steht das Zahlungsziel heute + 14 Tage)
     const grenze = new Date();
     grenze.setDate(grenze.getDate() - 14);
-    const ueberfaelligAb = `${grenze.getFullYear()}-${String(grenze.getMonth() + 1).padStart(2, '0')}-${String(grenze.getDate()).padStart(2, '0')}`;
+    const ueberfaelligAb = isoDatum(grenze);
     const offene = alle.filter((r) => r.offen)
-        .map((r) => ({ ...r, ueberfaellig: r.datum < ueberfaelligAb }))
+        .map((r) => ({ ...r, ueberfaellig: (r.aufforderungen.at(-1)?.datum ?? r.datum) < ueberfaelligAb }))
         .sort((a, b) => a.datum.localeCompare(b.datum));
     return {
         entwuerfe,
         offene,
         // Geld, das noch hereinkommt – offene Erstattungen (negativ) zählen nicht mit
-        offen_cent: offene.filter((r) => r.brutto_cent > 0).reduce((s, r) => s + r.brutto_cent, 0),
+        offen_cent: offene.filter((r) => r.rest_cent > 0).reduce((s, r) => s + r.rest_cent, 0),
         ust: await ust(zeitraum),
         frist: fristVon(zeitraum),
     };

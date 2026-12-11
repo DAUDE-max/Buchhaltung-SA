@@ -3,7 +3,7 @@
 import * as api from '../assets/js/api.js';
 import { euro, datum, TYP, STATUS, vorlage, fuelle } from '../assets/js/format.js';
 import * as ansicht from './ansicht.js';
-import { hinweis } from '../assets/js/hinweis.js';
+import { vorschlagErfassen, restText } from '../assets/js/zahlung.js';
 
 const tabelle = document.getElementById('liste');
 const dialog = document.getElementById('ansicht');
@@ -27,7 +27,7 @@ function zeichne() {
     sichtbar = alle
         .filter((r) => zustand.typ === 'alle' || r.typ === zustand.typ)
         .filter((r) => !zustand.nurEntwuerfe || r.status === 'entwurf')
-        .filter((r) => !begriff || `${r.nummer ?? ''} ${r.empfaenger} ${r.patient}`.toLowerCase().includes(begriff))
+        .filter((r) => !begriff || `${r.nummer ?? ''} ${r.empfaenger} ${r.kunde}`.toLowerCase().includes(begriff))
         .sort(vergleich);
 
     for (const th of tabelle.querySelectorAll('th[data-spalte]')) {
@@ -53,10 +53,11 @@ function zeichne() {
         // Über die Spalte ansprechen: .bezahlt allein träfe auch das Badge „Bezahlt“
         const knopf = zeile.querySelector('.zahlung button');
         knopf.hidden = !r.offen;
-        knopf.querySelector('.lang').textContent = r.brutto_cent < 0 ? 'Erstattet?' : 'Bezahlt?';
-        knopf.title = r.brutto_cent < 0 ? 'Als erstattet markieren' : 'Als bezahlt markieren';
+        const erstattung = r.rest_cent < 0;
+        knopf.querySelector('.lang').textContent = erstattung ? 'Erstattet?' : 'Bezahlt?';
+        knopf.title = erstattung ? 'Erstattung über den offenen Betrag erfassen' : 'Zahlung über den offenen Rest erfassen';
         // Screenreader: welcher der vielen „Bezahlt?“-Knöpfe gemeint ist
-        knopf.setAttribute('aria-label', `${r.nummer} ${r.brutto_cent < 0 ? 'als erstattet' : 'als bezahlt'} markieren`);
+        knopf.setAttribute('aria-label', `${r.nummer} ${erstattung ? 'als erstattet' : 'als bezahlt'} markieren`);
         knopf.onclick = (e) => {
             e.stopPropagation(); // sonst öffnet der Klick auch die Ansicht
             alsBezahlt(r, knopf);
@@ -72,29 +73,27 @@ function zeichne() {
     document.getElementById('leer').hidden = sichtbar.length > 0;
 }
 
-// Versendete Rechnungen zeigen statt „Gesendet“ ihren Zahlungsstand
+// Versendete Rechnungen zeigen statt „Gesendet“ ihren Zahlungsstand.
+// Teilbezahlt: der Rest, und ob eine Zahlungsaufforderung beim Kunden liegt.
 function zahlungsstand(r) {
     if (r.status !== 'gesendet') return null;
-    if (r.bezahlt_am) return { text: r.brutto_cent < 0 ? 'Erstattet' : 'Bezahlt', klasse: 'bezahlt' };
-    if (r.offen) return { text: r.brutto_cent < 0 ? 'Erstattung offen' : 'Offen', klasse: 'offen' };
+    if (r.offen) {
+        const erstattung = r.rest_cent < 0;
+        return { text: restText(r) ?? (erstattung ? 'Erstattung offen' : 'Offen'), klasse: 'offen' };
+    }
+    if (r.soll_cent !== 0) return { text: r.soll_cent < 0 ? 'Erstattet' : 'Bezahlt', klasse: 'bezahlt' };
     return null; // Storno einer unbezahlten Rechnung: es fließt kein Geld
 }
 
-// Ein Klick, keine Rückfrage – dafür 10 Sekunden „Rückgängig“
+// Ein Klick, keine Rückfrage – dafür 10 Sekunden „Rückgängig“ (löscht genau diese Zahlung)
 async function alsBezahlt(r, knopf) {
     if (knopf.disabled) return; // Doppelklick
     knopf.disabled = true;
     try {
-        await api.bezahltSetzen(r.id, true);
+        await vorschlagErfassen(r, neuLaden);
     } catch {
         knopf.disabled = false;
-        return;
     }
-    await neuLaden();
-    hinweis(`${r.nummer} als ${r.brutto_cent < 0 ? 'erstattet' : 'bezahlt'} markiert`, async () => {
-        await api.bezahltSetzen(r.id, false);
-        await neuLaden();
-    });
 }
 
 async function neuLaden() {
@@ -168,9 +167,11 @@ dialog.addEventListener('cancel', (e) => {
     schliessen();
 });
 
-// ←/→ blättern, ↑/↓ bleiben fürs Scrollen im Blatt. Nicht, solange der Bestätigen-Dialog offen ist.
+// ←/→ blättern, ↑/↓ bleiben fürs Scrollen im Blatt. Nicht, solange ein Dialog darüber offen ist
+// (Bestätigen, Zahlung erfassen – dort bewegen die Pfeile den Cursor –, Aufforderung).
+const darueber = ['bestaetigen', 'zahlung-dialog', 'aufforderung'].map((id) => document.getElementById(id));
 document.addEventListener('keydown', (e) => {
-    if (!dialog.open || document.getElementById('bestaetigen').open) return;
+    if (!dialog.open || darueber.some((d) => d.open)) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const { zurueck, vor } = nachbarn(Number(location.hash.slice(1)));
     const ziel = e.key === 'ArrowLeft' ? zurueck : vor;

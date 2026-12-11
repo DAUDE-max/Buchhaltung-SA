@@ -1,5 +1,3 @@
-use std::fmt::format;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Quelle {
     Kunde,
@@ -8,16 +6,16 @@ pub enum Quelle {
 
 impl Quelle {
     pub fn beschreibung(&self, kostentraeger_name: &str) -> String {
-        match &self {
+        match self {
             Quelle::Kostentraeger => format!("aus Kostenträger {}", kostentraeger_name),
-            Quelle::Kunde => format!("aus Kunde"),
+            Quelle::Kunde => "aus Kunde".to_string(),
         }
     }
 }
 
 pub fn regel_fuer(kunden_regel: Option<i64>, kostentraeger_regel: i64) -> (i64, Quelle) {
-    if kunden_regel.is_some() {
-        return (kunden_regel.unwrap(), Quelle::Kunde);
+    if let Some(regel) = kunden_regel {
+        return (regel, Quelle::Kunde);
     }
     (kostentraeger_regel, Quelle::Kostentraeger)
 }

@@ -1,5 +1,5 @@
 // Gemeinsamer Ablauf der vier Stammdaten-Dialoge: Felder füllen, prüfen, speichern, (de)aktivieren.
-// Was je Typ anders ist (Auswahllisten, Zahlen umwandeln), regeln patient.js, kostentraeger.js usw.
+// Was je Typ anders ist (Auswahllisten, Zahlen umwandeln), regeln kunde.js, kostentraeger.js usw.
 
 // Alle Felder mit name="…" aus dem Eintrag füllen
 export function werteSetzen(form, eintrag) {
