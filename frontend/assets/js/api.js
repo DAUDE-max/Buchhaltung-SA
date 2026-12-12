@@ -285,7 +285,13 @@ function rechne(positionen) {
 
 // POST /api/berechnen
 export async function berechnen(positionen) {
-    return rechne(positionen);
+    const answer = await fetch('/api/berechnen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json'},
+        body: JSON.stringify(positionen)
+    });
+    if(!answer.ok) throw new Error(`Berechnung fehlgeschlagen(${answer.status})`);
+    return answer.json();
 }
 
 // ---------- Rechnungen ----------

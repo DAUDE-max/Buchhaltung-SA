@@ -1,19 +1,35 @@
+#![allow(dead_code)]
+
+mod config;
 mod domain;
 mod web;
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    routing::{get, post},
+};
+
+use crate::config::Config;
 
 #[tokio::main]
 async fn main() {
-    let frontend = std::path::PathBuf::from("../frontend");
-    let app = Router::new()
+    let conf = Config::aus_env();
+    let mut app = Router::new()
         .route("/api/ping", get(ping))
-        .merge(web::seiten::router(&frontend))
+        .route("/api/me", get(web::auth::me))
+        .route("/api/berechnen", post(web::berechnen::berechnen))
+        .merge(web::seiten::router(&conf.frontend))
         .layer(web::sicherheit::kein_cache());
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8081")
+    if let Some(name) = &conf.dev_user {
+        let (user, groups) = web::sicherheit::dev_user(name);
+        app = app.layer(user).layer(groups);
+        println!("DEV-Modus: angemeldet als {name}");
+    }
+
+    let listener = tokio::net::TcpListener::bind(conf.adresse.clone())
         .await
         .unwrap();
-    println!("Läuft auf http://127.0.0.1:8081");
+    println!("Läuft auf {}", conf.adresse);
     axum::serve(listener, app).await.unwrap();
 }
 
